@@ -289,3 +289,65 @@
 - Verified the public staging catalog returns all 13 hidden robots with the new HP/DPS/penetration/view values; `health/live` and `health/ready` both returned healthy. Catalog remains 13 hidden + 8 visible, with 19 research links.
 - API, Caddy, and PostgreSQL container IDs stayed unchanged; no service restart, production change, Unity edit, or user progression change was performed. Local API build and `git diff --check` passed. Gameplay feel remains for the owner's Unity playtest.
 - Status: COMPLETE.
+
+## 2026-11-29 — Check whether vehicle selling exists — IN_PROGRESS
+- **User request:** Determine whether the game currently implements selling tanks/robots.
+- **Scope:** Read-only search of API and Unity purchase/inventory/UI code for sale, refund, scrap, or vehicle-removal flows. No code or data changes.
+- **Acceptance:** State whether a complete sell flow exists, where it is implemented if present, and what happens to currency/ownership/research.
+- **Start:** 2026-11-29 (Asia/Manila).
+- **Status:** IN_PROGRESS
+- **Discovery:** `UserVehiclesController` has authenticated `POST /user-vehicles/me/sell/{vehicleId}`. It checks ownership and refuses to sell the last vehicle, returns 50% of catalog `PurchaseCost` as Bolts, removes ownership, and if the sold vehicle was active selects another owned vehicle with the highest XP. A separate DELETE endpoint removes an owned vehicle without refund.
+- **Discovery:** Unity's `UserVehiclesManager.Sell` builds and sends the POST request, but a full `Assets/Game` reference search found no UI/gameplay caller or Sell control in the current game scenes/scripts.
+- **Result:** Sale logic exists on the API and the Unity HTTP wrapper exists, but normal in-game selling is not currently wired to a button/action. The endpoint itself is authenticated and directly callable.
+- **Validation:** Read controller implementation, endpoint docs, Unity API wrapper; searched game C#, scenes, prefabs, and assets for sell/refund references. Read-only; no code or data changed.
+- **Status:** COMPLETED
+- **Completed:** 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Propose level-based research XP and purchase prices — IN_PROGRESS
+- **User request:** Propose XP unlock requirements and Bolt purchase prices for every robot at levels 2–4, within the user's tier ranges, with stronger robots priced higher. Provide the proposal first; do not change data yet.
+- **Scope:** Inspect the current vehicle catalog, class/level and combat stats, purchase prices, and research XP requirements. Return an explicit per-robot proposal, preserving all gameplay data until approved.
+- **Acceptance:** Every Level 2/3/4 robot has proposed XP and Bolt values within the specified ranges, ordered sensibly by relative strength; no project or database changes.
+- **Start:** 2026-11-29 (Asia/Manila).
+- **Findings:** There are 6 Level 2, 9 Level 3, and 4 Level 4 robots. Research XP is deducted from the owned predecessor robot, not from account Free XP. Level 3/4 entries currently have `IsVisible=false`, so proposed values are for their future release unless visibility rules change. Match Bolt rewards cap at 10,000.
+- **Initial proposal:** Superseded by the refined, unique values below.
+- **Refined proposal recorded to user (XP / Bolts):** L2 — TZ-23 101F 920/45,300; TZ-42 1,230/53,800; YUG Titan 1,470/59,700; N-17 970/46,700; ARGUS-7B 1,180/51,900; Cormorant 8C 1,420/57,600. L3 — BR-160 2,760/108,700; BR-174 Deadlock 2,380/100,400; R30-Halberd 2,470/98,600; R42-Glaive 7B 2,720/116,800; P-8 Null Compass 2,560/102,300; VX-44/2 2,310/90,500; ZR-22 Knifepoint 2,350/94,700; S-404 Firebreak 2,630/112,500; A-93 Graveward 2,790/119,600. L4 — 77-V Seeker 6,240/161,300; Blackline-09 Mk. II 7,120/198,700; V-88/R Northstar 7,640/219,400; M-03 Sundown 7,920/229,600.
+- **Result:** Recommendation provided for every Level 2–4 robot, ordered by role-aware strength; no game source, database, or runtime values changed.
+- **Status:** COMPLETED
+- **Completed:** 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Reduce YUG Titan frontal hull armor — IN_PROGRESS
+- **User request:** Reduce YUG Titan's hull armor value from 102 to 90.
+- **Scope:** Change only `HullArmorFront` for `ia_l2_colossus` / YUG Titan in API source and staging `rav_staging`, preserving hull side/rear armor and all other fields. Do not touch production or player data.
+- **Acceptance:** Seed and staging catalog agree on front hull armor 90; all adjacent stats remain unchanged; reversible guarded migration; no service restart unless required.
+- **Start:** 2026-11-29 (Asia/Manila).
+- **Implementation:** Updated only `HullArmorFront` to 90 in API seed and staging build context; retained side/rear armor at 66/46. Updated the YUG Titan characteristics table. Added reversible, guarded migration `20261129120000_ReduceYugTitanHullFrontArmor` in both migration directories.
+- **Backup:** Created and validated `/var/backups/rav-staging/postgres/rav-staging-20261128T201036Z.dump` before the staging change.
+- **Deployment:** Applied the migration through the staging-only migrator. The active API, PostgreSQL, Caddy, and Unity server services were not restarted; no production database or player data was changed.
+- **Validation:** API catalog reports YUG Titan hull armor `90/66/46`; `/health/live` and `/health/ready` both returned 200; staging service monitor reports API, PostgreSQL, Unity service, and UDP socket healthy. Local API build passed with 0 warnings/errors; `git diff --check` passed (only existing line-ending notices).
+- **Status:** COMPLETED
+- **Completed:** 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Apply approved robot prices and research XP — IN_PROGRESS
+- **User request:** Update the API catalog and database to the approved unique Bolt prices and per-robot research XP requirements for all Level 2–4 robots.
+- **Scope:** Apply only the 19 approved vehicle purchase prices and 19 progression-edge XP requirements to API seed, catalog documentation, staging Docker build context, and isolated Netcup `rav_staging`. Preserve all other stats, graph links, player data, and production.
+- **Acceptance:** All 19 catalog prices and XP edges match the approved values; every value is unique and within the user’s level range; reversible guarded migration; staging health preserved; no API/PostgreSQL restart.
+- **Start:** 2026-11-29 (Asia/Manila). **Status:** IN_PROGRESS.
+- **Implementation checkpoint:** Updated all 19 `PurchaseCost` values and 19 `SyncLinks` XP requirements in `RavApi/Data/SeedData.cs`; mirrored the seed and new migration into `deploy/staging/api/RavApi`. Updated `robot-characteristics.md`, `vehicles-and-research.md`, and `database-ef-core.md`. Added guarded reversible migration `20261129130000_UpdateVehiclePricingAndResearchCosts`; its Up/Down require the exact previous/target catalog state and preserve all other fields and graph edges. The prior YUG Titan armor changes remain intact.
+- **Local validation:** `dotnet build RavApi/RavApi.csproj --no-restore` succeeded with 0 warnings/errors. Staging source/migration mirrors have matching SHA-256 hashes.
+- **Backup:** Created and validated staging-only PostgreSQL backup `/var/backups/rav-staging/postgres/rav-staging-20261128T203321Z.dump`.
+- **Deployment:** Applied only `20261129130000_UpdateVehiclePricingAndResearchCosts` to `rav_staging` through the isolated staging migrator. No API, PostgreSQL, or production service was restarted or modified.
+- **Live validation:** Staging HTTPS API reports all 19 target catalog prices and all 19 progression edges exactly as approved; all 19 prices and all 19 XP values are unique. YUG Titan reports 59,700 Bolts and retains hull armor 90/66/46. `/health/live` and `/health/ready` returned 200; staging monitor reports API, PostgreSQL, Unity service, and UDP socket healthy. `git diff --check` passed with only line-ending notices.
+- **Status:** COMPLETED
+- **Completed:** 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Apply vertical robot levels and rebalance catalog prices — IN_PROGRESS
+- User approved the proposed XP/Bolt balance after clarifying that levels are determined by vertical graph position, bottom to top.
+- Scope: Update the API seed and staging `rav_staging` for the 19 non-starter robots: vertical Level, unique PurchaseCost, and incoming research-edge XP. Mirror seed/migration into the staging Docker context and update relevant catalog docs. Preserve names, stable codes/IDs, all combat stats, visibility, graph topology, player accounts/progress, and production.
+- Acceptance: 21 catalog robots have levels matching the approved bottom-up rows; all 19 prices and research costs equal the approved proposal; a reversible guarded migration applies only to `rav_staging`; API remains healthy without unnecessary service restart; no commit/push.
+- Start: 2026-11-29 (Asia/Manila). **Status:** COMPLETED.
+- Implementation: API seed and deployment source now use the approved bottom-up levels, unique prices, and incoming-edge XP for all 19 non-starters. Level 1 remains the two free starters; tree nodes are Level 2–5. Added reversible guarded migration `20261129140000_ReclassifyVehicleLevelsAndPrices`; it updates only `Vehicles.Level`, `Vehicles.PurchaseCost`, and `VehicleResearchRequirements.RequiredXpOnPredecessor`, preserving identity, stats, visibility, topology, and player data. Updated the Ukrainian catalog reference and EF migration notes; clarified that stable internal codes do not encode the current level.
+- Migration guard correction: First migration attempt detected that the database's existing XP for `ia_l3_colossus_mastodon → ia_l4_colossus_dreadnought` was 7,640, not the expected 7,580. The transaction refused before any data update. Corrected the migration's old-state guard to 7,640 while retaining the approved 7,580 target; the subsequent migration completed successfully.
+- Backup: Created and validated `/var/backups/rav-staging/postgres/rav-staging-20261128T224614Z.dump` before applying the migration.
+- Deployment: Copied the reviewed seed/migration to the isolated `/opt/rav-staging` source and ran only its guarded `rav_staging` migrator. The staging API, PostgreSQL, and Caddy services remained healthy and were not restarted. No production or player data was changed.
+- Validation: `dotnet build RavApi/RavApi.csproj --no-restore` passed with 0 warnings/errors. HTTPS API returned all 21 expected catalog entries; all 19 levels/prices and all 19 graph edges/XP values match the approved values, with unique prices and XP. Levels are distributed 1:2, 2:5, 3:6, 4:6, 5:2. `/health/live` and `/health/ready` both returned HTTP 200. Staging seed/migration mirrors were SHA-256 checked; `git diff --check` passed (only existing line-ending notices).
+- Completed: 2026-11-29 (Asia/Manila). No commit or push.
