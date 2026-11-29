@@ -351,3 +351,106 @@
 - Deployment: Copied the reviewed seed/migration to the isolated `/opt/rav-staging` source and ran only its guarded `rav_staging` migrator. The staging API, PostgreSQL, and Caddy services remained healthy and were not restarted. No production or player data was changed.
 - Validation: `dotnet build RavApi/RavApi.csproj --no-restore` passed with 0 warnings/errors. HTTPS API returned all 21 expected catalog entries; all 19 levels/prices and all 19 graph edges/XP values match the approved values, with unique prices and XP. Levels are distributed 1:2, 2:5, 3:6, 4:6, 5:2. `/health/live` and `/health/ready` both returned HTTP 200. Staging seed/migration mirrors were SHA-256 checked; `git diff --check` passed (only existing line-ending notices).
 - Completed: 2026-11-29 (Asia/Manila). No commit or push.
+
+## 2026-11-29 — Prepare War of Machines GDD and website content — IN_PROGRESS
+- User request: Analyze the current game and prepare a GDD plus polished, unusual website copy and supporting site/profile documents in a separate Desktop folder.
+- Scope: Read-only inspection of current Unity gameplay/client/server and RavApi contracts/data; document implemented capabilities separately from planned website features. Do not change gameplay, API, database, production, or Git history. Create new Markdown documents only in the requested Desktop deliverable folder and append this journal entry.
+- Acceptance: A source-grounded game overview/genre, GDD, ready-to-use Ukrainian website copy, and clear requirements/limits for website login and player profile/statistics; cite inspected project paths and avoid claiming unimplemented features as live.
+- Start: 2026-11-29 (Asia/Manila). Status: IN_PROGRESS.
+
+## 2026-11-29 — Complete War of Machines GDD and website content — COMPLETED
+- Read-only API review used SeedData.cs, AuthController.cs, PlayersController.cs, LeaderboardController.cs, and MatchesController.cs to document the live source contract for factions/catalog, account validation, profile/statistics, leaderboards, and match results.
+- Deliverables saved under Desktop/War of Machines Website Content. Website profile/login is specified as future website work; the API provides authenticated current-user profile and aggregate statistics, but no user-facing recent-match-history route was found.
+- No API, database, staging/production service, build, commit, or push changes.
+- Validation: six Markdown deliverables exist and were checked for expected headings and unresolved placeholder markers. No runtime tests were requested or run.
+- Completed: 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Re-ground RAV GDD in current project source — IN_PROGRESS
+- User correction: use current Unity/API source as the authority, not old conversation or legacy docs; do not use an assumed official game title.
+- Scope: verify current API data/auth/profile/match contracts directly from source, then correct Desktop documents and persist the naming rule.
+- Acceptance: source-backed GDD and website package use RAV only as a working label until the official title is supplied; no API/database/runtime changes.
+- Start: 2026-11-29 (Asia/Manila). Status: IN_PROGRESS.
+
+- Source checkpoint: current SeedData defines Iron Alliance and Nova Syndicate, 21 vehicles, current branching links/costs, and visible-vs-hidden catalog state. AuthController exposes 4–32 username and 4–128 password validation; PlayersController exposes authenticated /players/me and /players/me/statistics aggregates. Vehicle model still has Range(1,4) although two seeded concept records are Level 5; documented as a code/data mismatch, not silently normalized.
+
+## 2026-11-29 — Re-ground RAV GDD in current project source — COMPLETED
+- Re-read current API models/controllers/SeedData and verified the Unity project configuration and gameplay contracts directly. Current Unity productName is RAV.
+- Rewrote the Desktop package in RAV Website Content; documented actual catalog, profile/statistics routes, auth validation, match rewards, and the Level 1–5 model/seed mismatch.
+- Updated global Codex memory so future branding is taken from current PlayerSettings or direct confirmation, never from legacy folder/script labels.
+- Validation: old Desktop folder renamed; six Markdown files present; no obsolete assumed title or unresolved placeholder markers in package.
+- No API/database/build/staging/production changes. No runtime tests run. Completed: 2026-11-29 (Asia/Manila).
+- Supersedes the earlier documentation entry that used an assumed public title.
+
+## 2026-11-29 — Format RAV Game Design Document as Word — IN_PROGRESS
+- User request: Professionally format the current source-grounded RAV GDD and save a Word document that reads like an experienced game designer prepared it.
+- Scope: Use the current GDD as the content authority; improve document structure, editorial clarity, typography, tables, navigation, and pagination. Do not invent features or alter game/API/database source.
+- Acceptance: A polished Ukrainian `.docx` saved beside the current RAV documentation, all content remains source-grounded, and every rendered page passes visual inspection.
+- Start: 2026-11-29 (Asia/Manila). Status: IN_PROGRESS.
+- Next: Read the document-creation guidance, inspect the current GDD and output folder, author the Word version, render all pages, visually review and correct layout, then close this entry.
+- Discovery: the current GDD is `C:\Users\TorasPC\Desktop\RAV Website Content\GAME_DESIGN_DOCUMENT.md`, written from current Unity/API source in Ukrainian-adjacent English, and no Word version exists yet. It contains the verified match configuration, combat loop, roster/progression graph, profile/economy scope, technical architecture, and current source mismatches.
+- Editorial decision: create a Ukrainian Word edition with a clear cover, navigable Word heading styles, compact comparison tables for configuration/rosters/progression, restrained black/navy/bronze styling, and page-number footer. Preserve all source qualifications; do not add lore or unimplemented features. Keep the Markdown source unchanged.
+- Validation plan: create with the bundled Python runtime, render every page with the packaged DOCX renderer, visually inspect all page images, correct and rerender if needed.
+- Initial render attempt: the canonical DOCX renderer could not start because `soffice.exe` is absent from the workspace dependency bundle. The failure occurred before conversion; no page output was produced. Read the renderer troubleshooting guide and checked the configured dependency tree; it contains no bundled LibreOffice executable. Next, check whether a Word-based export is available and use it only to produce page images for the required visual review.
+- Editorial update from user: omit robot-by-robot research prerequisites and individual machine characteristics from the GDD. Replaced the detailed progression graph with a short bottom-up branching-system description and aggregate visible/hidden catalog counts; removed the characteristic list. The separate game-balance detail is not duplicated here.
+- Deliverable: `C:\Users\TorasPC\Desktop\RAV Website Content\RAV_GAME_DESIGN_DOCUMENT.docx` (editable Word document, Ukrainian, six rendered pages). The existing Markdown GDD remains unchanged.
+- Layout: restrained cover, document metadata, consistent heading hierarchy, compact project/match/economy/roster/system tables, repeating table headers, and page-number footer.
+- Validation: python-docx reopened the final file; required sections are present, no specific robot names or prerequisite-edge table remain, and all six Word-rendered page images were visually reviewed. Tables and page breaks are clean. The packaged renderer could not locate bundled LibreOffice, so Word exported the PDF and the bundled Poppler renderer created the review images. No game/API/database source or runtime services were changed.
+- Result: professionally structured Word GDD saved. No further implementation or runtime testing was part of this documentation task.
+- Status: COMPLETED
+- Completed: 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Git history lookup for visible RAV robot names — IN_PROGRESS
+- User request: Check the API repository first for historical names and current names of the eight visible robots (four per faction).
+- Scope: Read-only inspection of the API repository's current catalog and Git history. Do not edit, stage, commit, reset, deploy, or change local/staging/production data. The required journal entry is the only planned write.
+- Acceptance: Verify the API repo and working tree, inspect current visible entries and prior revisions/rename commits, and report only evidence-backed mappings; otherwise state the limit clearly.
+- Start: 2026-11-29 (Asia/Manila).
+- Repository: `D:\Programing\ServerProjects\rav-api`. Root `AGENTS.md` and this `TASK.md` have been read. Existing task history contains recent catalog level/pricing changes; these do not authorize any data changes.
+- Current phase: Before API Git analysis; record the working-tree state, then trace the eight visible machine identities/names through history.
+- Next: Inspect relevant `SeedData.cs` and catalog models, Git history for the involved IDs/name fields, then close this entry with commit evidence and caveats.
+
+### Progress — current API catalog confirmed
+- The current API `RavApi/Data/SeedData.cs` contains the eight visible records (`IsVisible = true`) with stable faction/role `Code` values and distinct current display `Name` values. This directly exposes the identity/name pairing to check in history.
+- API working tree was clean apart from the task-journal edit made for this lookup.
+- Next: trace each current display name and the eight stable codes through Git history to find when/if the display names changed.
+
+### Completion — visible robot display-name renames
+- Git commit `c3d33d1e417b9a705c0866ca63586852d5020c1f` (`2026-11-28`, `fix dev tree`) is on `main` and changes the eight visible API seed display names. The `Code` identities remain the same; the `Name` fields changed.
+- Iron Alliance: `IA Skirmisher` → `TZ-18`; `IA Strider` → `TZ-23 101F`; `IA Bulwark` → `TZ-42`; `IA Juggernaut` → `YUG Titan`.
+- Nova Syndicate: `Nova Wisp` → `N-16 Whitecap`; `Nova Flicker` → `N-17`; `Nova Aegis` → `ARGUS-7B`; `Nova Titan` → `Cormorant 8C`.
+- Verified the old/new pairs in the commit diff, current names in `RavApi/Data/SeedData.cs`, and matching current identity/display names in the Unity tree fixture. The seed entries have `IsVisible = true`; no hidden robots are included.
+- API repo state before lookup was clean; the only change now is this required `TASK.md` record. No API code, database, staging, production, commits, or refs were changed.
+- Result: historical names and current display names confirmed from Git.
+- Status: COMPLETED. Completed: 2026-11-29 (Asia/Manila).
+
+## 2026-11-29 — Rename Nova starter display name to N-4 Whitecap — IN_PROGRESS
+- **User request:** Rename N-16 Whitecap to N-4 Whitecap in the API and database, and reconcile the website content package in `C:\\Users\\TorasPC\\Desktop\\RAV` with this correction.
+- **Scope:** Update API catalog seed, a guarded reversible database migration, relevant API/domain documentation, and supplied RAV documentation. Preserve stable code `nv_l1_starter`, all stats/research/visibility/player data, the production database, and unrelated existing work. Inspect configured DB target before any live application.
+- **Acceptance:** API seed and documentation show N-4 Whitecap; future migration updates only the display name for code `nv_l1_starter`, with safe exact-state guards and rollback; current non-production DB is updated only if verified; supplied docs and website use N-4 while retaining that the current catalog snapshot is not a permanent faction/roster cap.
+- **Start:** 2026-11-29 18:54:23 Asia/Manila.
+- **Current state:** Root and API-local AGENTS/TASK were read; API Git status is on `main` with prior journal-only change present. The current API project is `D:\\Programing\\ServerProjects\\rav-api`.
+- **Next:** Read API database/deployment guidance, inspect API seed/migration patterns and DB environment without exposing secrets, then implement and verify the API/database path and reconcile RAV documents.
+
+### Completion — N-4 Whitecap API and staging database rename — COMPLETED
+- Canonical API seed and isolated staging source now name `nv_l1_starter` as `N-4 Whitecap`; the stable code and all other vehicle fields remain unchanged.
+- Added reversible guarded migration `20261129150000_RenameN16WhitecapToN4Whitecap.cs`. The guard fails if the starter row is missing or has an unexpected name and changes only `Vehicles.Name`.
+- Built the API successfully with `dotnet build RavApi/RavApi.csproj --no-restore --nologo` (0 warnings, 0 errors). The staging mirror hash matches the canonical migration.
+- Verified the isolated host/config identifies `rav_staging`, created and validated backup `/var/backups/rav-staging/postgres/rav-staging-20261129T111850Z.dump`, and confirmed the only pending EF migration was this rename. Applied it with the explicit staging-only migrator guard.
+- Direct database read returns `nv_l1_starter|N-4 Whitecap` and records the new migration ID. Staging `GET /vehicles` returns 21 items with N-4 Whitecap; `/health/live` and `/health/ready` return HTTP 200. API, Caddy, and PostgreSQL stayed healthy and were not restarted.
+- Updated API catalog/database documentation and reconciled the Markdown/Word materials under `C:\Users\TorasPC\Desktop\RAV`; no old display-name occurrence remains there. Production was not accessed or changed. No commit or push.
+- Final status: **COMPLETED**.
+## 2026-11-29 — Check serving the RAV website from RavApi — IN_PROGRESS
+- User clarified the exact target: `D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi`. They ask whether this API project can host the RAV frontend and let it call existing server logic such as research-tree/catalog endpoints.
+- Scope is read-only inspection of ASP.NET Core static-file/SPA configuration and relevant endpoints. Do not copy frontend files, edit API source, change database/services, or deploy.
+- Acceptance: state whether hosting in this project is technically supported, identify the existing relevant endpoint(s), and explain what frontend integration is still needed.
+- Start: 2026-11-29 21:22:12 (Asia/Manila).
+- Project instructions `AGENTS.md` and this task journal were read. Pre-existing working-tree modifications were present: API seed/docs, two rename migrations, and `TASK.md`; preserve them.
+- No dedicated frontend/API hosting workflow exists in the global archive.
+- Next: inspect `Program.cs`, project/Docker configuration, `wwwroot`, and research/catalog controller routes; close with evidence. No source edits planned.
+
+### Completion — Check serving the RAV website from RavApi — COMPLETED
+- The specified `deploy/staging/api/RavApi` project can host the built frontend: `Program.cs` already enables static files from `wwwroot`, and the staging Dockerfile publishes the project content into the runtime image.
+- Existing public `GET /vehicles/graph?faction=...` reads graph nodes and research edges from the database, making the staging API a suitable same-origin source for the website.
+- Integration still needs root/SPA fallback configuration (root currently redirects to `/admin`), a frontend data adapter (API edge IDs vs UI codes; no lane layout in API DTO), and a server-side visibility fix because the public graph response includes names for `isVisible = false` nodes.
+- This is the staging deployment mirror. Production needs its own corresponding asset/build deployment.
+- Pre-existing working-tree changes in seed/docs/migrations were preserved. No source, DB, services, or container changed; only `TASK.md` was appended. No build/runtime test was run for this read-only feasibility check.
+- Completed: 2026-11-29 21:24:05 (Asia/Manila).

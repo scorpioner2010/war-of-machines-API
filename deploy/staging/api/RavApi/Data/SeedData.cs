@@ -316,7 +316,7 @@ namespace RavApi.Data
             var nvStarter = EnsureVehicle(new Vehicle
             {
                 Code = "nv_l1_starter",
-                Name = "N-16 Whitecap",
+                Name = "N-4 Whitecap",
                 FactionId = nova.Id,
                 Branch = "biped",
                 Class = VehicleClass.Scout,

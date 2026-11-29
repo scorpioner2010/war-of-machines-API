@@ -18,7 +18,7 @@
 | TZ-23 101F | 2 / Розвідник | 180 | 25,2–37,8 / 1,25 с | 25,2 | 90 | 125 | 860 | 45 300 |
 | TZ-42 | 3 / Захисник | 250 | 86,4–129,6 / 3 с | 36 | 115 | 100 | 820 | 90 800 |
 | YUG Titan | 4 / Колос | 340 | 115,2–172,8 / 4 с | 36 | 135 | 85 | 940 | 184 700 |
-| N-16 Whitecap | 1 / Розвідник | 100 | 38,4–57,6 / 1,6 с | 30 | 102 | 110 | 1 360 | Стартовий |
+| N-4 Whitecap | 1 / Розвідник | 100 | 38,4–57,6 / 1,6 с | 30 | 102 | 110 | 1 360 | Стартовий |
 | N-17 | 2 / Розвідник | 180 | 28,8–43,2 / 1 с | 36 | 96 | 130 | 1 420 | 47 200 |
 | ARGUS-7B | 3 / Захисник | 250 | 74,4–112,8 / 2,6 с | 36 | 119 | 105 | 1 460 | 93 600 |
 | Cormorant 8C | 4 / Колос | 335 | 100,8–151,2 / 3,5 с | 36 | 132 | 90 | 1 520 | 162 500 |
@@ -133,7 +133,7 @@
 
 ## Nova Syndicate — Двоногі Роботи
 
-### N-16 Whitecap
+### N-4 Whitecap
 
 **Роль:** стартовий двоногий розвідник із вищим оглядом, швидкістю снаряда та маневреністю повороту, ніж стартовий TZ-18.
 
@@ -242,15 +242,15 @@ XP списується з конкретного робота-попередн�
 | 3 | Iron Alliance | BR-160 → R42-Glaive 7B | 2 780 | 119 400 |
 | 4 | Iron Alliance | R42-Glaive 7B → V-88/R Northstar | 7 580 | 220 300 |
 | 5 | Iron Alliance | V-88/R Northstar → Blackline-09 Mk. II | 10 850 | 286 700 |
-| 2 | Nova Syndicate | N-16 Whitecap → N-17 | 1 040 | 47 200 |
+| 2 | Nova Syndicate | N-4 Whitecap → N-17 | 1 040 | 47 200 |
 | 3 | Nova Syndicate | N-17 → ARGUS-7B | 2 360 | 93 600 |
 | 4 | Nova Syndicate | ARGUS-7B → Cormorant 8C | 6 250 | 162 500 |
 | 5 | Nova Syndicate | Cormorant 8C → ZR-22 Knifepoint | 9 650 | 252 400 |
-| 2 | Nova Syndicate | N-16 Whitecap → P-8 Null Compass | 1 360 | 57 800 |
+| 2 | Nova Syndicate | N-4 Whitecap → P-8 Null Compass | 1 360 | 57 800 |
 | 3 | Nova Syndicate | P-8 Null Compass → VX-44/2 | 2 440 | 97 800 |
 | 4 | Nova Syndicate | VX-44/2 → M-03 Sundown | 7 920 | 229 800 |
 | 4 | Nova Syndicate | VX-44/2 → 77-V Seeker | 7 100 | 194 600 |
-| 2 | Nova Syndicate | N-16 Whitecap → A-93 Graveward | 1 480 | 59 900 |
+| 2 | Nova Syndicate | N-4 Whitecap → A-93 Graveward | 1 480 | 59 900 |
 | 3 | Nova Syndicate | A-93 Graveward → S-404 Firebreak | 2 690 | 114 800 |
 
 ## Підтримка Актуальності
