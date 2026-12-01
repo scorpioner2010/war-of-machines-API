@@ -3,6 +3,8 @@
 ## Current Behavior
 Authenticated players can read their own profile and set an active owned vehicle. The profile response includes account flags, currencies, active vehicle identity/stats, owned vehicles with XP and research status, and researched vehicle list. Active and owned vehicle responses expose `enginePower` and `traverseAcceleration`; `traverseAcceleration` controls how quickly hull rotation reaches its maximum turn speed. Active vehicle changes are transactional and clear the previous active vehicle before setting the new one to avoid the filtered unique active-vehicle index.
 
+The website loads this same current-user profile through `/players/me` and reads `/players/me/statistics` for match totals and per-vehicle performance. It also uses the existing active-selection and free-XP conversion routes. Website session cookies are accepted by JWT bearer auth; unsafe cookie-authenticated changes must include the `X-RAV-CSRF` header.
+
 Newly registered player profiles receive `1,000` Bolts and `500` Free XP (with MMR `0` and Adamant `0`) and start with IA Skirmisher. Existing profiles are not retroactively rebalanced.
 
 ## Owner Files

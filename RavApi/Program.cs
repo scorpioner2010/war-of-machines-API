@@ -21,7 +21,12 @@ using RavApi.Logging; // our in-memory log store (with Seq + GetSince)
 
 LocalEnvFileLoader.TryLoad(Directory.GetCurrentDirectory());
 
-var builder = WebApplication.CreateBuilder(args);
+string runtimeWebRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    WebRootPath = Directory.Exists(runtimeWebRoot) ? runtimeWebRoot : null
+});
 
 // Docker Compose secrets are mounted as files whose names are configuration keys.
 // Add this provider last so mounted secrets override JSON/environment placeholders.
@@ -193,6 +198,16 @@ builder.Services
         o.SaveToken = false;
         o.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                if (!context.Request.Headers.ContainsKey("Authorization")
+                    && context.Request.Cookies.TryGetValue("rav_access", out string? websiteToken))
+                {
+                    context.Token = websiteToken;
+                }
+
+                return Task.CompletedTask;
+            },
             OnAuthenticationFailed = context =>
             {
                 string reason = context.Exception is SecurityTokenExpiredException
@@ -260,6 +275,14 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .RequireClaim(DedicatedServerAuthenticationHandler.ServerIdClaim));
 });
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-RAV-CSRF";
+    options.Cookie.Name = "rav_csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 builder.Services.AddScoped<DedicatedServerCredentialValidator>();
 builder.Services.AddSingleton<JwtTokenService>();
 
@@ -323,7 +346,27 @@ app.UseForwardedHeaders();
 app.UseCors("client");
 app.UseRateLimiter();
 
+// The browser catalog route shares its path with the legacy JSON catalog API.
+// Serve the SPA document only for HTML navigation requests; JSON clients keep the API contract.
+app.Use(async (context, next) =>
+{
+    bool isCatalogPage = string.Equals(context.Request.Path.Value, "/vehicles", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(context.Request.Path.Value, "/vehicles/", StringComparison.OrdinalIgnoreCase);
+    bool isDocumentRequest = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+    bool acceptsHtml = context.Request.Headers["Accept"].ToString()
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Any(value => string.Equals(value.Split(';', 2)[0].Trim(), "text/html", StringComparison.OrdinalIgnoreCase));
+
+    if (isCatalogPage && isDocumentRequest && acceptsHtml)
+    {
+        context.Request.Path = "/index.html";
+    }
+
+    await next();
+});
+
 // ---------- Static files (wwwroot) ----------
+app.UseDefaultFiles();
 app.UseStaticFiles();
 
 // ---------- Swagger UI ----------
@@ -338,10 +381,41 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger
 }
 
 app.UseAuthentication();
+
+// Validate after authentication so antiforgery tokens are checked against the same
+// principal that received them from GET /auth/web/csrf. Website cookies stay HttpOnly
+// and SameSite=Strict, and every unsafe cookie-authenticated request remains protected.
+app.Use(async (context, next) =>
+{
+    bool isUnsafeMethod = !HttpMethods.IsGet(context.Request.Method)
+        && !HttpMethods.IsHead(context.Request.Method)
+        && !HttpMethods.IsOptions(context.Request.Method)
+        && !HttpMethods.IsTrace(context.Request.Method);
+    bool hasWebsiteSessionCookie = context.Request.Cookies.ContainsKey("rav_access")
+        || context.Request.Cookies.ContainsKey("rav_refresh");
+
+    if (isUnsafeMethod && hasWebsiteSessionCookie)
+    {
+        var antiforgery = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>();
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context);
+        }
+        catch (Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { message = "Invalid anti-forgery token." });
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/admin"));
+app.MapFallbackToFile("index.html");
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }))
     .AllowAnonymous()

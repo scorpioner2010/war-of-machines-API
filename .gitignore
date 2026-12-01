@@ -1,2 +1,6 @@
 ﻿MinefieldServer/.idea
 MinefieldServer/.vs
+
+# Local build output from direct staging API/frontend verification.
+/deploy/staging/api/RavApi/bin/
+/deploy/staging/api/RavApi/obj/

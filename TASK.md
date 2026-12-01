@@ -454,3 +454,345 @@
 - This is the staging deployment mirror. Production needs its own corresponding asset/build deployment.
 - Pre-existing working-tree changes in seed/docs/migrations were preserved. No source, DB, services, or container changed; only `TASK.md` was appended. No build/runtime test was run for this read-only feasibility check.
 - Completed: 2026-11-29 21:24:05 (Asia/Manila).
+
+## 2026-11-29 21:42:12 +08:00 — Integrate RAV website with RavApi
+- **Status:** IN_PROGRESS
+- **User request:** Place the website in the API project and connect available data and features: research branches, vehicles, missing descriptions, player profile, login for existing accounts, registration, and the other supported functionality.
+- **Scope:** Integrate the existing React/Vite frontend with the canonical ASP.NET Core API source and its staging deployment mirror. Use existing API/database logic; add only necessary API/frontend adapters, static hosting and safe web-session handling. Preserve unrelated user changes. Do not touch production database/services or commit/push.
+- **Acceptance:** The API project can serve the site (including direct navigation/refresh on SPA routes); catalog/tree/profile/auth and supported actions use real API responses; unsupported page content remains factual; both frontend and API build, and available local/staging-safe flows are checked.
+- **Start:** 2026-11-29 21:42:12 (Asia/Manila).
+- **Pre-existing API working-tree changes:** `RavApi/Data/SeedData.cs`, docs under `RavApi/docs/codex-app/`, mirrored staging seed, two pending N-4 migrations, and `TASK.md`. Preserve these; no reset/revert/commit.
+- **Guidance:** No dedicated API/frontend integration workflow exists in Codex memory. The task journal workflow applies. Inspect current root AGENTS/TASK and frontend state before edits.
+- **Next:** Read both project instructions/journals and identify canonical/staging build paths, then map each current frontend page to an existing API contract.
+
+### Completion — Website hosted and connected inside RavApi — COMPLETED
+- Added the same-origin React/Vite frontend under `RavApi/ClientApp`; `Program.cs` serves the built SPA at `/` with deep-link fallback while preserving `/admin` and static assets.
+- Added website-facing `GET /site-data/catalog` and `GET /site-data/tree` adapters. The live catalog, vehicle characteristics, faction information, research nodes/edges, visibility, and player progression actions now use the API/database; hidden vehicles are returned as silhouettes without names/codes/specifications.
+- Connected web login, registration, refresh, logout, current player/profile/statistics, owned/researched machines, active-machine selection, purchase/research/Free XP conversion, and available map list. Website sessions use HttpOnly cookies and anti-forgery checks; the browser does not store API tokens or connect directly to PostgreSQL.
+- Added descriptions for the current visible machines and a localized fallback for machines without a supplied description. No database schema change or migration was needed. Pages with no matching API data source keep their documented/static content.
+- Synced the canonical source and documentation into `deploy/staging/api`; SHA-256 parity is confirmed for all 95 frontend source files and the modified API source files. Dockerfile and frontend-build context point at this staging snapshot.
+- Validation: `npm run build` succeeded; `dotnet build RavApi.csproj --no-restore --nologo` succeeded with 0 warnings/errors; `dotnet publish -c Release --no-restore` succeeded. Publish output contains the site assets and existing `/admin/index.html` and `/admin/logs.html` pages. `git diff --check` found no whitespace errors (only normal line-ending warnings).
+- Docker image build was attempted but the local Docker engine is not running (`dockerDesktopLinuxEngine` pipe missing); Docker Desktop executable/process was not found at the standard install path. No live browser-to-database auth smoke test was run. No deployment, production DB/service changes, commit, or push.
+- Integration code is complete. Remaining operational check: build/run the staging Docker image once a Docker engine is available, then smoke-test account flows against the staging DB.
+- Status: COMPLETED.
+
+### Final staging-path verification
+- Built and published directly from `deploy/staging/api/RavApi` after adding `.csproj` support for the sibling `../ClientApp/dist` bundle used by the staging layout. Both `dotnet build` and Release `dotnet publish` succeeded with 0 warnings/errors.
+- Confirmed the exact staging publish contains `wwwroot/index.html`, the built JS/CSS, and both existing admin pages. Canonical/staging frontend trees now match in file count, path set, and SHA-256: 95 files, 0 missing, 0 extra, 0 mismatches. Removed the stale unused staging research graph file.
+- `dotnet clean` removed local staging build output; staging-only `bin/` and `obj/` are git-ignored. Docker engine remains unavailable, so Docker image build and authenticated DB smoke flow are still unverified.
+
+### Runtime repair — Local API website on port 5220
+- The reported screenshot was from the standalone Vite server on port 5173; the Unity Panel API process was also an older isolated DLL. Rebuilt through the Unity Development Control Panel and restarted only the API process (the dedicated server was not stopped).
+- Fixed the host webroot selection to use `wwwroot` beside the loaded assembly, while preserving the project folder as content/configuration root. Updated the project file to copy existing admin HTML into build output as well as the site bundle.
+- Live local verification now succeeds: `GET /` = 200 and serves the SPA, `/site-data/catalog` = 200 (2 factions, 8 visible vehicles with numeric stats), `/site-data/tree` = 200 (21 nodes/19 edges), `/auth/web/csrf` = 200, and `/vehicles/ia_l1_starter` = 200.
+- No database migration was applied. Panel start config kept startup migrations and development fixtures disabled. Only the Local API was restarted.
+
+## 2026-11-29 23:12 +08:00 — Refine vehicle details and fit tech tree on screen — IN_PROGRESS
+- **User request:** Tighten robot-stat spacing, move the robot image to the left and show specifications in the space to its right. Reduce tech-tree nodes so the whole tree fits in the central screen area with minimal scrolling.
+- **Scope:** CSS/React presentation only in the API-hosted RAV website. Preserve live API data, existing visuals, responsive behavior, and tree links; do not change API or database contracts.
+- **Acceptance:** Vehicle detail uses a compact left-image/right-stats layout with readable, close label/value spacing; tech tree nodes/links scale down and center to fit the available viewport when practical, with scrolling only when content genuinely exceeds it.
+- **Start:** 2026-11-29 23:12:16 Asia/Manila.
+- **Next:** Read the website integration docs, inspect current Git state and component/CSS owners, make focused presentation changes, then run the frontend build and avoid automated tests unless asked.
+
+### Vehicle detail + compact tech tree — COMPLETED
+- Reworked the detail panel so the robot render sits on the left and all 17 API specifications appear to its right in two compact columns; labels and values now share a row. Added a stacked layout for narrow screens.
+- Reduced research-tree cards to 120×88 px, row spacing to 14 px and column spacing to 26 px; retained bottom-up orthogonal arrow geometry and zoom controls.
+- Frontend production build succeeded (`npm run build`). Synced the three changed frontend files to the staging source and updated the running Unity-panel API webroot on port 5220 with the built bundle.
+- Live checks: `/`, `/vehicles/ia_l1_starter`, and `/tech-tree` each returned HTTP 200; both new JS/CSS assets returned HTTP 200. Canonical/staging hashes match for all changed frontend files and the frontend guide; runtime `index.html` matches the built bundle.
+- No API or database behavior changed. User can refresh `http://127.0.0.1:5220/vehicles/ia_l1_starter` and `/tech-tree` to continue testing.
+- Status: COMPLETED.
+
+## 2026-11-29 23:32:34 +08:00 — Add a convenient vehicle catalog list view — IN_PROGRESS
+- **User request:** Present the Vehicles catalog as a polished, convenient list.
+- **Scope:** Improve only the Vehicles catalog presentation, reusing the current RAV visual system and preserving dynamic API data, search/filter/sort, and responsive behavior.
+- **Acceptance:** A compact, readable row layout exposes key robot identity and gameplay/catalog details at a glance, works with existing controls and mobile widths, and is served by the API on port 5220.
+- **Start:** 2026-11-29 23:32:34 +08:00.
+- **Next:** Inspect the current catalog component and CSS, then implement, build, mirror staging source, and update the running API bundle.
+- **Discovery (2026-11-29 23:33:30 +08:00):** The catalog already had a basic grid/list toggle, but it defaulted to grid and list mode simply stretched the same cards. Keep both modes; make list the default and design a dedicated row with existing API-backed details. Existing working-tree edits from earlier integration work are preserved.
+- **Design choice:** Show the robot image, faction/type/code and level with its name/description, plus only API values that exist (HP, damage range, top speed); retain search, faction/level filters, and detail navigation.
+
+### Vehicle catalog list presentation — COMPLETED (2026-11-29 23:36:45 +08:00)
+- Updated RavApi/ClientApp/src/pages/VehiclesPage.tsx and src/styles.css: list mode is now the default, while grid view remains selectable. List rows show the robot image, name, faction, level, class, description, API code, and available HP/damage/speed values with a detail link; spacing and styling adapt for mobile. Existing search and faction/level filters are unchanged.
+- Updated canonical and staging website-frontend.md; synchronized the modified frontend source files to staging.
+- `npm run build` succeeded. Updated the active Unity-panel API webroot on port 5220. GET /vehicles and / returned HTTP 200; the referenced new JS and CSS assets returned HTTP 200; runtime index.html matches the built bundle. Canonical/staging hashes match.
+- Tried to inspect the rendered page in Chrome, but Computer Use stopped because it could not identify the current browser URL confidently. No visual screenshot review was completed; the updated page is available for the user's browser review.
+- Status: COMPLETED.
+
+## 2026-11-29 23:39:40 +08:00 — Compact vehicle list imagery and row whitespace — IN_PROGRESS
+- **User request:** Reduce the vehicle thumbnails and remove the excessive empty space marked in the catalog screenshot.
+- **Scope:** Refine the list layout only; preserve API data, grid mode, search/filters, and responsive behavior.
+- **Acceptance:** Smaller previews, tighter row width/columns, and no unnecessary gaps between thumbnail, robot details, stats, and action; serve updated bundle on port 5220.
+- **Start:** 2026-11-29 23:39:40 +08:00.
+- **Next:** Adjust list sizing based on the provided screenshot, build, sync staging, and update the active API bundle.
+
+### Compact list row follow-up — COMPLETED (2026-11-29 23:41:50 +08:00)
+- Reduced the desktop list thumbnail track from 178 px to 140 px and row minimum height from 166 px to 132 px, with smaller image padding.
+- Capped the list column at 1120 px on desktop to remove the stretched empty area; narrow screens still use all available width.
+- `npm run build` succeeded. Synced the CSS to staging and copied the built bundle into the active Unity-panel API webroot.
+- GET /vehicles and / returned HTTP 200; new asset references returned HTTP 200; deployed index matches the build; canonical/staging stylesheet hashes match.
+- Status: COMPLETED.
+
+## 2026-11-29 23:44:43 +08:00 — Remove vertical whitespace from vehicle list rows — IN_PROGRESS
+- **User request:** Eliminate the red-marked empty bands above and below the list-row content, reducing the robot image further if needed.
+- **Scope:** Compact the vehicle-list row height and image only; preserve data, grid mode, filters, and the mobile layout.
+- **Acceptance:** Row height closely matches the content, without broad empty bands; update the bundle served on port 5220.
+- **Start:** 2026-11-29 23:44:43 +08:00.
+- **Next:** Inspect the current list CSS dimensions, tighten row/image/inner padding, build, sync staging, and refresh the running API bundle.
+
+### Remove vertical whitespace in vehicle rows — COMPLETED (2026-11-29 23:47:06 +08:00)
+- Reduced the list image column to 120 px and card minimum height to 82 px; trimmed image padding, stat-card padding, and action height so the row fits its content with only a small visual inset.
+- Frontend build succeeded. Synced canonical CSS/docs to staging and deployed the build into the running Unity-panel API webroot.
+- /vehicles and / returned HTTP 200; JS/CSS assets returned HTTP 200; deployed CSS hash and index match the build; canonical/staging CSS and guide match.
+- Status: COMPLETED.
+
+## 2026-11-29 23:49:29 +08:00 — Fix and test actual vehicle-row height — IN_PROGRESS
+- **User request:** The last spacing fix did not remove the empty bands; use the new screenshot to correct it and test the result.
+- **Scope:** Diagnose intrinsic image sizing in the desktop vehicle list, fix the actual rendered row height, test visually/browser-side and verify the API bundle.
+- **Acceptance:** The visual row has only a small top/bottom inset around its content; image is reduced as needed; tested result is served from port 5220.
+- **Start:** 2026-11-29 23:49:29 +08:00.
+- **Next:** Set an explicit list thumbnail height to prevent its intrinsic ratio from expanding the CSS grid row; build, deploy, and test in a browser viewport.
+
+### Browser verification of compact rows — COMPLETED (2026-11-29 23:52:09 +08:00)
+- Browser test through the site navigation confirms all 8 list cards render at 84 px tall, with the thumbnail stage fixed at 82 px; the image intrinsic ratio no longer expands the row. The list remains visible with robot data and detail links.
+- Build and live bundle deployment succeeded; updated CSS/JS assets load from port 5220; canonical and staging CSS hashes match.
+- Test limitation discovered: a hard browser reload of the exact /vehicles URL is intercepted by an existing API route and returns the raw vehicle JSON. Navigating to the catalog from / renders the website correctly. This endpoint conflict is outside the requested spacing correction and remains unresolved.
+- Status: COMPLETED.
+
+## 2026-11-29 23:55:55 +08:00 — Audit website controls and show API loading states — IN_PROGRESS
+- **User request:** Test all website buttons, repair non-working controls, and display clear loading feedback wherever API-backed data is pending so stale/incorrect placeholders are not shown first.
+- **Scope:** Audit all interactive controls across the API-hosted RAV website, fix confirmed broken behavior, add consistent loading states to async page/data/action flows, preserve current API contracts and site style, and verify the canonical/staging/runtime copies as applicable.
+- **Acceptance:** Every visible button/control has a working or intentionally disabled behavior; async data and actions communicate loading; frontend build and relevant interaction checks pass; limitations are documented.
+- **Start:** 2026-11-29 23:55:55 +08:00
+- **Status:** IN_PROGRESS
+- **Next:** Inspect repo state, API website documentation, available test tooling, and live site routes; build an interaction inventory before focused edits.
+### Initial repo and docs discovery — 2026-11-29 23:57 +08:00
+- Read root `AGENTS.md`, API `RavApi/AGENTS.md`, and `TASK.md`; no frontend-specific AGENTS file exists.
+- API website guide and auth/profile/catalog/research/maps/error docs read. They state the site is same-origin, API-backed, and has no automated frontend test suite; follow-up code changes require updating `website-frontend.md`.
+- Pre-existing working tree is dirty: API/auth/hosting/docs/staging deployment changes plus untracked `RavApi/ClientApp`, `SiteDataController`, website docs and staging copies. Preserve all of these; do not reset/clean or overwrite unrelated edits.
+- Next: inventory routes, rendered buttons/forms, async requests and existing loading/error states; determine feasible browser interaction coverage before edits.
+### UI audit findings and implementation checkpoint — 2026-11-30 00:07:33 +08:00
+- Interactive surface inventory covers catalog search/filter/reset/list-grid, faction/zoom tree controls, auth form/password reveal, profile tabs/refresh/active selection/XP conversion, vehicle research/buy/active actions, global search/language/mobile nav/logout, media filters/lightbox navigation, and studio-name copy.
+- Added shared accessible spinner/loading panels; profile statistics now stay in a loading state instead of displaying placeholder zeroes; API-backed catalog/tree/maps/profile refresh, auth mutations and vehicle/profile actions now report pending work. Added retry controls where a request can fail.
+- Fixed repeat-clicking the active faction tab so it resets zoom without leaving the tree stuck in loading; synced vehicle search inputs to URL query changes and preserved trailing spaces while typing.
+- Made clipboard failure and logout failure visible instead of silently ignored; disabled duplicate profile mutations and added pending indicators.
+- Files changed so far: RavApi/ClientApp/src/components/Ui.tsx, components/SiteShell.tsx, app/Auth.tsx, pages/ProfilePage.tsx, pages/VehiclesPage.tsx, pages/TechTreePage.tsx, pages/VehicleDetailPage.tsx, pages/GamePage.tsx, pages/HomePage.tsx, pages/AdditionalPages.tsx, pages/AuthPage.tsx, styles.css, app/Language.tsx.
+- Next: run TypeScript/Vite build and frontend lint; inspect direct routes/async request behavior; sync only changed files to staging after checking pre-edit hashes; exercise safe controls in the browser and verify the served bundle.
+
+### Browser verification and first-frame profile loading — 2026-11-30 00:30 +08:00
+- Browser-tested home/navigation, global search, vehicle filters and list/grid toggles, details/next-machine links, tree faction tabs and zoom controls, profile tabs/refresh, media filters and lightbox previous/next/close, EN/UK/RU switching, compact navigation drawer, legal/contact routes, and login/register password visibility plus empty-form validation.
+- No browser console warnings/errors were recorded. API-backed tree/profile loaders were visible while data was pending; profile statistics settled to live values after load.
+- Fixed a first-render gap in `ProfilePage.tsx`: statistics are associated with the current player ID and begin in a derived loading state, so a new profile cannot flash zero values before the statistics request starts. Request versioning prevents late results for a previous player from replacing the current profile.
+- Canonical and staging frontend builds passed; TypeScript build passed; `npm run lint` exited 0 with 9 existing React hook/Fast Refresh warnings. Isolated .NET API build passed with 0 warnings/errors. The new bundle (`index-BSZOziYy.js`, `index-DAaXjWuw.css`) is present in the active webroot on port 5220; runtime `/`, JS, and CSS return HTTP 200. Staging source hashes match canonical.
+- Account-mutating actions (logout, set active, XP conversion, purchase/research) were inspected but not triggered; password values were not revealed, and the studio-copy button was not used because it overwrites the user's clipboard.
+- Runtime limitation remains: `/vehicles` with `Accept: text/html` still responds with the API JSON because PID 25056 is running the older DLL. The updated API DLL is built in the isolated `api-20261129T162622999` output folder, but the Unity Control Panel window did not expose an operable UI through the available computer-control surface; no API/game-server process was stopped or replaced. Restart only the local API from that panel to activate the existing SPA route middleware.
+- Status: COMPLETED for safe UI-control and loading-state audit; direct `/vehicles` hard-refresh remains pending local API restart.
+
+## 2026-11-30 00:39 +08:00 — Make tech-tree robot cards horizontal — IN_PROGRESS
+- **User request:** Change development-tree robot cards from tall/square cards to compact landscape rectangles: image on the left, robot details on the right, reducing vertical usage and making vertical connectors/arrows longer and clearer. Reference second supplied screenshot.
+- **Scope:** Frontend presentation for the API-hosted RAV tech tree; preserve faction data, bottom-up hierarchy, orthogonal 90-degree connector paths, current interactions, and responsive behavior. Update the frontend guide and keep canonical/staging/runtime bundles in sync where practical.
+- **Acceptance:** Tree nodes render as horizontal image-left/detail-right cards; vertical footprint is smaller so level-to-level arrows visibly lengthen; layouts remain readable at smaller screens; frontend build succeeds.
+- **Start:** 2026-11-30 00:39 Asia/Manila.
+- **Status:** IN_PROGRESS.
+- **Next:** Read the website docs index and frontend guide, inspect Git status and current tree component/CSS, implement focused styles/layout, build and sync staging/runtime assets, record verification and limitations.
+- **Discovery (2026-11-30 00:40 +08:00):** The existing tech tree uses 120×88 px portrait cards in a 128 px grid column; the image is a 40 px top strip and DETAILS sits below the text. Grid rows are 96 px with 14 px gaps, so orthogonal vertical connector segments are short. Frontend source is untracked as part of the pre-existing website integration; many API/staging edits are also already present. Preserve all existing changes.
+- **Implementation decision:** Use a 224×64 px horizontal card with an approximately 88 px image panel and right-side details. Set row pitch to 96 px with 32 px gap so each research link gets longer vertical runs while the total 5-level tree remains shorter than before. Keep column ordering, bottom-up API edges, 90-degree paths, faction colors, and zoom behavior.
+- **Next:** Update `TechTreePage.tsx`, the tech-tree CSS section, and `website-frontend.md`; build canonical/staging and update the active API webroot only after verifying the exact process/output path.
+- **Implementation checkpoint:** `TechTreePage.tsx` now places the image beside machine metadata and keeps the detail action inline with level; tree geometry is 224 px columns, 64 px rows, and 32 px vertical gaps. `styles.css` renders a fixed 224×64 px horizontal card with an 86 px image bay. Updated the frontend guide to document the new card dimensions and link spacing.
+- **Next:** Build the canonical frontend, synchronize only these three changed files into the staging mirror, rebuild staging, then verify active API runtime/webroot before copying static assets.
+### Completion — Horizontal tech-tree cards — COMPLETED (2026-11-30 00:44:43 +08:00)
+- Updated RavApi/ClientApp/src/pages/TechTreePage.tsx and src/styles.css: nodes are now 224×64 px landscape cards, robot images sit at the left, and name/level/details sit to the right. Grid spacing uses 32 px vertical gaps, giving connectors longer vertical runs while reducing the 5-level tree height from 536 px to 448 px at 100% zoom.
+- Updated RavApi/docs/codex-app/website-frontend.md; synced the two frontend source files and guide to deploy/staging/api. SHA-256 hashes match canonical for all three files.
+- 
+pm run build succeeded for both canonical and staging ClientApp (TypeScript and Vite production build).
+- Copied the canonical dist bundle into the active Unity-panel API webroot pi-20261129T150252432/wwwroot; existing /admin/index.html and /admin/logs.html remained present. /, /tech-tree, and the built JS/CSS assets return HTTP 200; runtime index.html hash matches the build. Browser navigation loaded the live tree and its API nodes.
+- No API/database behavior changed and no process restart was needed. No automated tests were run.
+- **Status:** COMPLETED.
+
+### Journal correction — completion entry formatting
+The previous completion checkpoint was written using an expandable PowerShell here-string, which interpreted Markdown backticks as PowerShell escapes. The intended verified facts are: both canonical and staging `npm run build` commands succeeded; the active API webroot is `C:\Users\TorasPC\AppData\Local\RAV\DevelopmentControlPanel\Logs\LocalApiBuilds\api-20261129T150252432\wwwroot`; the tree route and current assets returned HTTP 200; and the runtime index hash matches the canonical build. This correction supersedes the malformed command/path text in the preceding checkpoint.
+
+## 2026-11-30 11:18 +08:00 — Show robot images in profile and audit image usage — IN_PROGRESS
+- **User request:** Show vehicle icons in the profile's My Vehicles list and audit the website for other robot references that still show initials/codes or omit the mapped robot image.
+- **Scope:** React frontend image presentation only; use the existing API-code-to-image mapping and preserve a neutral fallback for unavailable images. Update the frontend guide and synchronize canonical/staging/runtime bundles. Preserve pre-existing repository changes.
+- **Acceptance:** Profile-owned vehicles display their correct supplied robot thumbnails; all other relevant vehicle-reference UI is checked and missing thumbnails are added where appropriate; builds pass and the updated API-hosted site serves the bundle.
+- **Start:** 2026-11-30 11:18 Asia/Manila.
+- **Status:** IN_PROGRESS.
+- **Next:** Read the API website docs, then audit every vehicle/image rendering component and existing image mapping before focused edits.
+- **Discovery (2026-11-30 11:20 +08:00):** `ProfilePage.tsx` used the first two letters of each name in My Vehicles, Research Progress, and researched-but-unowned rows. The per-vehicle statistics, Home current-roster chips, and Vehicle Detail research-branch/previous-next links also named individual machines without mapped thumbnails. Catalog cards, faction cards, the main vehicle detail image, and visible tech-tree nodes already use `SiteVehicle.image` from the stable-code map. The Home rail's compact text-only branch summary is informational rather than a per-vehicle list.
+- **Implementation decision:** Reuse `getVehicleImage(code)` for profile-owned/researched/stats rows (so thumbnails are available before the async catalog map resolves) and `SiteVehicle.image` for home roster and visible research neighbors. Use decorative, fixed-size `object-fit: contain` thumbnails; preserve text labels, routes, status, and API payloads. Keep the faction/header images already in place.
+- **Next:** Update ProfilePage, HomePage, VehicleDetailPage, shared frontend styles, and the website frontend guide; then build canonical/staging and update the local API webroot.
+- **Implementation checkpoint (2026-11-30 11:25 +08:00):** Added mapped thumbnails in the active-machine profile header, owned-machine list, research-progress list, unowned researched list, and per-vehicle statistics. Added thumbnails to individual machine links on Home and Vehicle Detail (research branch, neighboring vehicles, and available research predecessor). Updated shared styles and documented all image surfaces in `website-frontend.md`. No API/DB contracts changed.
+- **Next:** Run canonical and staging frontend production builds, sync these four files into staging after comparing, update the running API webroot, and confirm routes/assets plus visible profile data in a browser if its current session is available.
+
+## 2026-11-30 12:00 +08:00 — Show robot icons throughout the frontend — COMPLETE
+
+- Added API-code-mapped vehicle thumbnails to the active vehicle header, My Vehicles list, research progress lists, and per-vehicle statistics in the profile.
+- Audited other vehicle lists and added thumbnails to Home page roster chips, Vehicle Detail research branch links, previous/next machine links, and research predecessor requirement.
+- Confirmed API-code mappings cover all 8 current catalog vehicles. Existing catalog cards, faction visuals, detail hero image, and tech-tree nodes already use mapped vehicle images; no additional missing image contexts were found in the current UI audit.
+- Canonical and staging frontend builds passed; staging source files matched canonical hashes. Runtime on http://127.0.0.1:5220 serves the updated frontend. Profile, Home roster, and N-4 detail thumbnails were visually verified in the browser.
+- No API/database changes; the running API process was not restarted.
+
+## 2026-11-30 11:37 +08:00 — Fix logout antiforgery failure — IN_PROGRESS
+- **User request:** Diagnose the logout error shown as “Invalid anti-forgery token,” fix it, and work through the site in ChatGPT Desktop's right-side browser.
+- **Scope:** Trace the RAV website logout flow through the React client and ASP.NET Core auth/controller or middleware; keep the existing auth/security design; update the relevant API system documentation; validate the fix locally and verify the user-facing result in the right-side browser.
+- **Acceptance:** Logout succeeds without the antiforgery error; the browser session is cleared and the signed-out state is visible; relevant builds/checks pass; no unrelated dirty work is discarded.
+- **Start:** 2026-11-30 11:37 Asia/Manila.
+- **Status:** IN_PROGRESS.
+- **Next:** Open the local RAV site in the ChatGPT Desktop right-side browser, inspect the authentication docs and actual logout request flow, then reproduce and fix the mismatch.
+
+### Discovery and scope extension — 2026-11-30 11:42 +08:00
+- The in-app browser is open on the local RAV site at port 5220 and currently has no signed-in session. The screenshot shows the signed-in header's logout error, so final click-through verification will need the user to sign in to this right-side browser after the fix.
+- Local CSRF probe: two consecutive `GET /auth/web/csrf` calls returned 200, kept the same antiforgery cookie, and issued different request-token strings. The frontend caches its first in-memory request token and currently has no recovery path when a POST returns the specific antiforgery 400; this is a plausible stale-token failure after Data Protection key changes or a cookie/session refresh, pending confirmation against complete runtime behavior.
+- User additionally requests replacing the small top-left RAV wordmark with a crisp compact icon because the wordmark is unreadable at the header size. Scope now includes the shared header branding; reuse an existing project icon asset and preserve the current visual style.
+- **Next:** Inspect exact local API auth/header docs and source/assets, confirm the CSRF failure mechanism, implement a bounded safe retry for only antiforgery failures and the header icon swap, then update docs/build/deploy and verify.
+
+### Root-cause analysis and implementation plan — 2026-11-30 11:45 +08:00
+- `api.ts` caches only one request token and sends it for website logout and all cookie-authenticated mutations. If the API/Data Protection token pair is no longer valid, `sendWebsiteAuth` and `apiRequest` surface the 400 immediately and do not request a fresh token. Concurrent initial token requests are also not coalesced.
+- The API intentionally rejects a bad CSRF pair before logout clears cookies; this behavior should remain strict. Implement a single-flight CSRF-token fetch and at most one retry only when the response is HTTP 400 with the exact antiforgery failure message. Apply it to website auth posts and unsafe API calls so stale protection recovers consistently without retrying ordinary validation/business errors.
+- Header currently displays `/assets/logo.webp` in a 132×39 desktop / 88×33 mobile box. The existing `/assets/icon.png` is a 1280×1280 RAV monogram and fits the requested compact header slot; retain descriptive accessible alt text and reduce the reserved width at each breakpoint.
+- Existing auth, Program.cs, and staging changes are pre-existing dirty work. Do not replace or reset them; this fix can remain in the untracked website source plus the focused guide changes.
+- **Next:** Patch `ClientApp/src/app/api.ts` and `components/SiteShell.tsx`/brand CSS, update the website/auth system docs, build canonical and staging, and validate CSRF recovery plus the updated header.
+
+### Implementation checkpoint — 2026-11-30 11:50 +08:00
+- Updated `RavApi/ClientApp/src/app/api.ts`: CSRF token retrieval is single-flight across concurrent calls; website auth posts and all unsafe API requests retry at most once only when the first response body explicitly says `Invalid anti-forgery token.` The server remains authoritative; ordinary API errors are not replayed.
+- Updated `RavApi/ClientApp/src/components/SiteShell.tsx` and `src/styles.css`: replaced the unreadable header wordmark with the existing square `/assets/icon.png`; reduced header brand footprint at desktop, tablet, and mobile breakpoints.
+- Updated `RavApi/docs/codex-app/website-frontend.md` and `authentication-authorization.md` to document the bounded CSRF recovery and header asset owner.
+- No controller, middleware, session, cookie, API contract, database, or credential behavior changed.
+- **Next:** Build/lint canonical and staging frontends, synchronize only the changed source/docs, deploy the static bundle into the currently running local API webroot, then request user sign-in in the right-side browser for real logout verification.
+
+### Build, deployment, and safe CSRF verification — 2026-11-30 11:56 +08:00
+- Canonical `ClientApp` `npm run build` passed. `npm run lint` exited 0 with 9 existing React hook/Fast Refresh warnings in unrelated files; no lint error was introduced in the edited files.
+- Synchronized only `api.ts`, `SiteShell.tsx`, `styles.css`, `website-frontend.md`, and `authentication-authorization.md` to staging; all five canonical/staging hashes now match. Staging `npm run build` also passed with the same JS/CSS hashes. Existing `/assets/icon.png` matches between trees.
+- Deployed the canonical static `dist` into the active API webroot for PID 32948 under the Unity Development Control Panel output. Kept `/admin/index.html` and `/admin/logs.html` present; runtime `index.html` hash matches build.
+- Runtime GET checks passed for `/`, `/profile`, `/assets/icon.png`, and the referenced JS/CSS bundles (all HTTP 200).
+- Safe CSRF endpoint probe using a test-only dummy access cookie: bad/stale header was rejected with HTTP 400 and the explicit invalid-antiforgery response; after fetching a fresh request token, the same logout route returned HTTP 204. No real account/session/database rows were used or changed.
+- Right-side in-app browser visually confirms the compact RAV icon in the header and the site is running from port 5220. That browser is currently signed out, so end-to-end clicking logout with the user's live account remains pending their sign-in. The tab is left open and marked for handoff.
+- **Next:** After the user signs in through the right-side browser, click Logout once and confirm redirect to the signed-out header with no antiforgery error. If they do not need account-level verification now, the code/build/API recovery checks are complete and this remains the sole outstanding validation.
+
+### Root cause and live logout verification — 2026-11-30 12:04:18 +08:00
+- Root cause confirmed in ASP.NET Core pipeline: global antiforgery validation ran before `UseAuthentication()`. The CSRF endpoint issues a request token for the authenticated cookie principal, while middleware validated it as anonymous, producing HTTP 400 even for a fresh token.
+- Moved the unchanged unsafe-cookie antiforgery check to after `UseAuthentication()` and before `UseAuthorization()` in canonical and staging `Program.cs`. The check still applies to every unsafe request carrying `rav_access` or `rav_refresh`; no security validation was disabled.
+- Updated canonical and staging `startup-and-di.md` and `authentication-authorization.md` to document the ordering.
+- Canonical API build and staging API build both passed with 0 warnings and 0 errors. Unity Control Panel built an isolated runtime output and started it in Local mode. Only the Local API and its PostgreSQL tunnel were stopped/restarted; the Dedicated Server stayed ready and remote Netcup services were not targeted.
+- Active runtime PID 21436 loaded `api-20261130T040121540/RavApi.dll`. `GET /health/live` and `GET /health/ready` at `http://127.0.0.1:5220` both returned HTTP 200.
+- Reloaded the signed-in browser tab, clicked Logout once, and verified the header changed to Login/Register with no antiforgery error. The user session was cleared successfully; the local site remains open at `http://127.0.0.1:5220`.
+- Status: COMPLETED.
+## 2026-11-30 12:07:07 +08:00 — Diagnose `Too Many Requests` in the authenticated header — COMPLETE
+- **User report:** Screenshot of the RAV header at `http://127.0.0.1:5220` shows signed-in account `3333`, logout icon, and the message `Too Many Requests`.
+- **Scope:** Identify which browser/API request is returning HTTP 429, then fix only the relevant rate-limit/auth-refresh behavior while preserving the API's abuse protections and existing session security.
+- **Acceptance:** The signed-in header no longer shows the rate-limit error; legitimate account actions work; the local API is healthy; relevant builds and a browser check pass.
+- **Start:** 2026-11-30 12:07:07 +08:00.
+- **Status:** COMPLETE.
+
+## 2026-11-30 12:32 +08:00 — Serve the deployed RAV website from staging — COMPLETE
+- **User request:** Find why the website does not open after the user deployed the API and Dedicated Server through the Unity panel; fix it and test the deployed page in the right-side embedded browser.
+- **Scope:** Diagnose the staging API image/static-file publish path and host routing; preserve API/database/server behavior; make the integrated website available on the existing staging origin; use Unity Development Control Panel deployment workflow if required; verify root, SPA deep route, and assets in the embedded browser.
+- **Acceptance:** `https://api.staging.62-83-120-40.sslip.io/` serves the RAV app; `/profile` refresh serves the SPA; required frontend assets load; `/health/live` remains healthy; right-side embedded browser visibly loads the website. Do not stop or redeploy the Dedicated Server unless specifically required.
+- **Start:** 2026-11-30 12:32 Asia/Manila.
+- **Status:** COMPLETE.
+- **Known evidence before investigation:** the staging host DNS resolves to `62.83.120.40`; `/health/live` and API routes return 200, while `/`, `/index.html`, `/profile`, and `/assets/icon.png` return 404. The staging Dockerfile had a Node build stage, but the Unity panel selects the repository-root Dockerfile; the deployed image did not contain the website under `wwwroot`.
+- **Investigation path:** Confirm the Dockerfile selected by Unity, add the website build there, build and inspect the image locally, then deploy the API only and browser-test the staging site; completed below.
+- **Root cause — 2026-11-30:** Unity `RAVDevelopmentControlPanel` resolves `Path.Combine(repository, "Dockerfile")` and runs `docker build --file <repo>/Dockerfile <repo>`. That root Dockerfile is backend-only: unlike `deploy/staging/api/Dockerfile`, it has no Node/Vite stage and never copies a frontend `dist` into `RavApi/ClientApp/dist`. The prior image build log confirms this: it runs only the .NET build stage, whose `dotnet publish` therefore emits no `wwwroot/index.html` or `/assets/*`. The API controllers still work, which matches the live 200s for `/vehicles` and `/site-data/catalog` alongside 404s for `/` and `/profile`.
+- **Implementation:** Added a Node 22 frontend build to the root Dockerfile that the Unity panel actually uses. It builds canonical `RavApi/ClientApp`, copies its `dist` into the API project before publish, and asserts that the published image contains `wwwroot/index.html` and `wwwroot/assets/icon.png`.
+- **Local image build:** `docker.exe build --file Dockerfile --tag rav-api:website-smoke-20261130 .` passed. The log shows `npm ci`, `npm run build`, the `dist` copy, and the .NET publish assertions all succeeded; the runtime image was exported successfully.
+- **Deployment:** Unity Development Control Panel reported `Execute API` completed (6/6 stages; 1:03) on the existing Netcup staging environment. Only the API image was rebuilt, deployed, and started.
+- **Verification:** The Unity panel reports API Ready. `GET /`, `/profile`, `/assets/icon.png`, generated JS/CSS, and `/health/live` all returned HTTP 200. The embedded browser rendered the home page, then `/profile` after loading resolved to the signed-out guest view; the deployed profile tab remains open. The Dedicated Server was not redeployed or restarted.
+
+### Cause isolated and fix built — 2026-11-30 12:18 +08:00
+- Runtime diagnostics confirmed `POST /auth/web/logout` received HTTP 429. The controller-level `auth` limiter was unintentionally applied to every action, including CSRF/session maintenance and logout; the policy is 10 requests/IP/minute.
+- Removed the controller-wide limiter in canonical and staging `AuthController`. Applied it explicitly to bearer and website login/registration, retaining the existing limiter on bearer-token refresh. Website CSRF, refresh, and logout plus bearer logout no longer consume the credential-attempt quota. The 10/IP/minute policy itself and antiforgery/session checks are unchanged.
+- Updated canonical and staging authentication/API endpoint docs, plus canonical validation/error-handling docs. The staging docs directory has no validation/error-handling guide.
+- Canonical and staging `dotnet build RavApi.csproj --no-restore` both succeeded with 0 warnings and 0 errors.
+- The currently running Local API is PID 21436 listening on 5220/7216, so it still has the old build loaded. The signed-in `/profile` browser tab for account `3333` remains open.
+- **Follow-up completed below:** Restarted only the Local API through Unity, checked health, reloaded the signed-in browser, and confirmed logout without HTTP 429.
+
+### Runtime and browser verification — 2026-11-30 12:20 +08:00
+- Unity Development Control Panel built and restarted only the Local API and its loopback PostgreSQL tunnel. The Local Dedicated Server stayed Ready; no Netcup API deployment or remote change was performed.
+- The updated runtime listens on `http://127.0.0.1:5220`; `/health/live` and `/health/ready` both returned HTTP 200. The panel reports Local API Ready.
+- Reloaded the signed-in account `3333` profile in the right-side browser. Profile data loaded, the `Too Many Requests` header notice did not return, and clicking Logout once cleared the session and showed the signed-out profile/login/register state.
+- Canonical and staging API builds passed with 0 warnings and 0 errors. Canonical and staging auth/API endpoint docs now describe the narrowed limiter. No database schema or account data was changed.
+- **Status:** COMPLETE.
+
+### Staging website deployment closure — 2026-11-30 12:32 +08:00
+- The root cause was the repository-root Dockerfile selected by `RAVDevelopmentControlPanel`; it built only the .NET API and omitted the website bundle. Added a Node 22/Vite stage, copied its `dist` into the API publish, and added image assertions for the entry point and app icon.
+- Local smoke image build passed. Unity `Execute API` completed all 6 stages in 1:03; the API-only Netcup staging release became Ready.
+- Live HTTPS verification: `/`, `/profile`, `/assets/icon.png`, `/assets/index-0MbpiJaD.js`, `/assets/index-C-7Zhfws.css`, and `/health/live` returned HTTP 200. The embedded browser rendered the home page and the signed-out profile state after its loading indicator resolved. The profile tab is left open for inspection.
+- Updated canonical and staging website/deployment guides. No production settings/database or Dedicated Server were changed.
+- **Status:** COMPLETE.
+
+
+## 2026-11-30 12:56:33 +08:00 — Diagnose staging login and registration failures — IN_PROGRESS
+- **User request:** Find why login and registration fail on the deployed RAV website and fix the cause.
+- **Scope:** Trace the browser auth requests through the staging API, deployment configuration, and relevant backend/frontend owners; preserve authentication security and existing user data. Verify login/registration routes and document the change.
+- **Acceptance:** Identify an evidenced root cause; fix it without weakening CSRF, cookies, rate limits, or password handling; verify the deployed staging behavior and health. Do not create a real account or replay credentials from screenshots.
+- **Start:** 2026-11-30 12:56:33 Asia/Manila.
+- **Status:** IN_PROGRESS.
+- **Next:** Read the authentication system docs and inspect current repo/runtime/deployment state before selecting a safe diagnostic probe.
+
+
+### Root cause confirmed — 2026-11-30 13:01:54 +08:00
+- Existing working tree contains substantial earlier website/auth changes. Canonical and staging AuthController.cs, Program.cs, and ClientApp/src/app/api.ts hashes were compared and match; preserve that work.
+- Sanitized Caddy access logs show repeated GET /auth/web/csrf responses with HTTP 500 and no login/register POST reaching the API. The generic message in both screenshots is ASP.NET ProblemDetails for that 500.
+- API logs identify UnauthorizedAccessException while Data Protection tries to create a temporary key file. Container runs as UID/GID 1654; the mounted named volume rav_staging_api_data_protection is empty and its directory is 0:0 0755 at /var/lib/rav-staging/data-protection.
+- The image only creates/chowns /data/protection, while Compose overrides the key directory and mounts the volume at /var/lib/rav-staging/data-protection; that mount hides the image's owned directory. The API cannot issue antiforgery tokens, so login and registration never reach their POST handlers.
+- Decision: Prepare/chown both supported directories in canonical and staging Dockerfiles, assert ownership at build time, repair ownership of the existing named volume without removing or reading key contents, deploy API only, and verify the CSRF route plus safe no-account-created login/registration probes.
+
+### Implementation and image build — 2026-11-30 13:04:30 +08:00
+- Updated repository-root Dockerfile (selected by Unity) and staging API Dockerfile to create/chown /var/lib/rav-staging/data-protection as well as the existing /data/protection path. Added a build assertion that the Compose mount target belongs to APP_UID.
+- Updated canonical and staging authentication, startup/DI, and deployment-hosting docs with the failure mode and safe volume-repair rule.
+- Root API image build passed; the output confirms the runtime directory owner is 1654:1654. Staging Dockerfile image build also passed and the same ownership assertion succeeded.
+- Next: change ownership in place on the existing empty staging key volume, verify CSRF token issuance, then use the Unity panel to deploy the API-only image and run safe auth route probes.
+
+### Existing staging volume repaired — 2026-11-30 13:05:20 +08:00
+- Changed ownership of the exact mounted key-ring directory in place to 1654:1654. The named volume was verified empty before the repair; it was not removed, replaced, or read for key contents.
+- Immediately after repair, GET https://api.staging.62-83-120-40.sslip.io/auth/web/csrf returned HTTP 200, supplied a non-empty request token, and set the rav_csrf cookie. This confirms the Data Protection permission error was the direct cause.
+- No login/register credentials were submitted and no account or database row was created. Next deploy the Dockerfile ownership fix so a newly created volume is prepared correctly, then verify the auth route contracts.
+
+### Live auth fix and verification — 2026-11-30 13:09:20 +08:00
+- Repaired the ownership of the existing staging Data Protection volume in place; the live API can now persist CSRF keys. The volume was preserved and no key contents were deleted.
+- Safe HTTPS probes returned /health/live 200, /health/ready 200, /auth/web/csrf 200 with a request token, synthetic nonexistent login 401, and deliberately invalid registration 400. These match the expected controller behavior and show requests reach both auth handlers.
+- Checked the deployed /login and /register pages in the embedded browser. Both render, the session check settles to SECURE API SESSION, and the login page is left open. No real credentials were submitted; no account or database row was created.
+- The root and staging Docker image builds with the mount-target ownership fix passed earlier. The live staging correction was applied directly to the persistent volume, so no API restart/redeploy or database/server change was necessary for the current deployment.
+- **Status:** COMPLETE.
+
+## 2026-12-02 00:59:36 +08:00 — Locate website robot images — IN_PROGRESS
+- **User request:** Identify exactly where the website's images are stored.
+- **Scope:** Inspect the canonical website image mapping and corresponding asset directories; report exact source paths and, if useful, how the integrated API serves them. No file changes.
+- **Acceptance:** Give the confirmed absolute folder/file paths based on the current repository.
+
+### Image location confirmed — 2026-12-02 01:00:04 +08:00
+- Website image sources are in RavApi/ClientApp/public/assets; stable robot-code to URL mappings are in RavApi/ClientApp/src/data/vehicleImages.ts. The mirrored staging package has the same files under deploy/staging/api/ClientApp/public/assets.
+- Vite copies public assets into dist, and the integrated API publishes/serves them under wwwroot/assets (runtime URL /assets/...).
+- **Status:** COMPLETE; no files changed.
+
+## 2026-12-02 — Summarize current RAV staging hosting and VPS specifications — IN_PROGRESS
+- User request: State where the API, Dedicated Server, and PostgreSQL are deployed now, and report the server specifications.
+- Scope: Read current deployment notes/configuration and latest verified staging health entries; report exact URLs, address/port, database exposure model, OS, CPU, memory, and disk only when supported by evidence. No infrastructure changes or secret disclosure.
+- Acceptance: Clearly distinguish confirmed current deployment details from provider-plan assumptions or unverified runtime state.
+- Start: 2026-12-02 (Asia/Manila). Status: IN_PROGRESS.
+- Next: Search existing Desktop deployment documentation and canonical/staging deployment configuration; if hardware facts remain ambiguous, use read-only server inventory only if secure SSH details are already configured.
+- Current read-only verification: strict key-only SSH to `ravadmin@62.83.120.40` using the existing verified host-key file succeeded. Host reports Ubuntu 24.04.5 LTS, x86_64, 4 virtual CPUs (QEMU Virtual CPU 2.5+), 7.8 GiB RAM, root filesystem 157 GiB (about 137 GiB free). Netcup provisioning record identifies the plan as VPS Lite 2 G12s with 160 GiB disk in Nuremberg.
+- Runtime check: staging API `https://api.staging.62-83-120-40.sslip.io/health/live` returned HTTP 200. Remote service is active; UDP 7770 listens on 0.0.0.0. Docker reports `rav-staging-api-1`, `rav-staging-caddy-1`, and `rav-staging-postgres-1` healthy.
+- Deployment summary: API, PostgreSQL 17 `rav_staging`, and Linux x86-64 Unity Dedicated Server all run on the same Netcup VPS. PostgreSQL is private on the Docker network; the Local API reaches that same database through the protected SSH tunnel. Public API uses HTTPS; game endpoint is `62.83.120.40:7770/UDP` with DTLS configured.
+- Documentation note: older Desktop `INFRASTRUCTURE.md` and `API_CONFIGURATION.md` still contain pre-Netcup/Altare status. The later Netcup live checkpoints and this read-only SSH/HTTPS check supersede those historical lines.
+- Result: current hosting location and hardware reported with current runtime evidence; no infrastructure or application settings were changed and no secrets were exposed.
+- Status: COMPLETED
+- Completed: 2026-12-02 (Asia/Manila).
+
+## 2026-12-02 — Assess RAV readiness for external funding and distribution — IN_PROGRESS
+- User request: Review the RAV deployment and site context, then deeply research practical funding, crowdfunding, investor, and distribution paths for the playable demo.
+- Scope: Inspect only current product/website/release documentation and existing deployment evidence; identify what can be publicly demonstrated and what is not yet a release-ready promise. Then research current third-party terms and eligibility. No code, server, account, store listing, payment, or outreach changes.
+- Acceptance: Deliver a sourced, prioritized funding plan matched to RAV's actual stage, with country/payout caveats, demo-hosting options, realistic next steps, and verified official links.
+- Start: 2026-12-02 (Asia/Manila). Status: IN_PROGRESS.
+
+### Funding and distribution assessment completed — 2026-12-02
+- Reviewed the original RAV Codex chats/context, current staging documentation and the user-opened staging website. In the browser, checked the home, game description, media, contact/support, and roadmap pages; returned the tab to its original roadmap URL afterward.
+- Website currently provides a game overview/catalog and 53 media assets, including gameplay captures. It explicitly has no trailer file, no public release schedule/dates, no support/contact channels or active payment links, and no visible demo-download CTA. The site is on a technical api.staging...sslip.io hostname; treat it as staging rather than a production marketing URL.
+- Current hosting evidence is staging-only: API, PostgreSQL 17, and the Unity Linux dedicated server share a Netcup VPS; there is no production/load/uptime validation. Do not market this as scaled live service.
+- Practical Ukrainian individual payout paths identified: itch.io Payouts (tax interview, PayPal/Payoneer, minimum USD 5, 7-day transaction hold and staff review typically 10–14 days; itch.io is merchant of record for VAT) and Patreon local bank transfer via Payoneer (Ukraine/UAH available; Ukraine creators do not have Patreon PayPal payout). Ko-fi can take PayPal directly; its one-time tip fee is 0% in Free mode plus processor fees, but confirm the Ukrainian PayPal account is enabled for the intended commercial payments. Platform payouts do not remove Ukrainian tax obligations.
+- Kickstarter is unavailable to a Ukraine-based individual under its creator-country list; Indiegogo's standard payout-currency list does not include Ukraine. A Ukrainian FOP does not solve the unsupported-country issue. Do not form a foreign entity just to bypass onboarding.
+- Steam: $100 fee per app (recoupable after $1,000 adjusted gross), individual onboarding is allowed. Free demo/Playtest helps distribution/validation; Playtest access cannot be sold. Early Access can earn sales only for a currently playable product and Steam explicitly says it is not a crowdfunding method.
+- Funding avenues: targeted pitch to Indie Fund (playable Windows build, 1–2 minute gameplay video, budget; typical asks USD 10–50k, syndicate not publisher), Outersloth (mostly premium PC/console/mobile; recoup/revenue-share; pitch deck), and Kinetic Publishing (unreleased PC/console project typically 12–18 months from completion; pitch deck/demo/financial roadmap). UCF 2027 individual scholarship could be explored only if RAV honestly fits a specific cultural-artistic output and the applicant meets its Ukraine/activity criteria; deadline 2027-01-05, UAH 100–250k, funded execution no earlier than 2027-04-01. Creative Europe MEDIA 2027 and USF Startup EDGE do not fit the current RAV demo/eligibility or sector without material changes.
+- Recommendation: publish the playable build via itch.io as free/pay-what-you-want with a verified individual payout route; add a real support/contact funnel; prepare gameplay video, one-page pitch, budget and milestone plan; approach a small set of investors/publishers; consider Steam after operational readiness and acceptable $100 fee. Do not reopen the FOP or create a company solely to host the demo; get Ukrainian tax advice before recurring commercial receipts.
+- No account, website, server, code, build, store listing, campaign, or external outreach was changed or submitted.
+- Status: COMPLETE. Completed: 2026-12-02 (Asia/Manila).

@@ -1,7 +1,7 @@
 # Vehicles And Research
 
 ## Current Behavior
-The vehicle catalog is public and stores vehicles by unique code with faction, branch, class, level, purchase cost, combat stats, armor strings, and visibility. `EnginePower` is a positive conditional engine-output stat exposed to clients; it is balanced independently from `Speed` and `Acceleration`. `TraverseAcceleration` controls how quickly the robot body reaches `TraverseSpeed` when it starts turning. Research links model predecessor-to-successor unlocks with XP cost on the predecessor. The current API seed snapshot contains 21 robots across the factions presently defined in seed data: one free Level 1 starter per seeded faction and 19 successor robots arranged into vertical graph levels 2–5. These current counts describe the seed snapshot, not a permanent faction or roster limit. The 13 hidden concept robots remain in the public catalog and graph for the development tree, but cannot be researched, bought, or debug-added.
+The vehicle catalog is public and stores vehicles by unique code with faction, branch, class, level, purchase cost, combat stats, armor strings, and visibility. `EnginePower` is a positive conditional engine-output stat exposed to clients; it is balanced independently from `Speed` and `Acceleration`. `TraverseAcceleration` controls how quickly the robot body reaches `TraverseSpeed` when it starts turning. Research links model predecessor-to-successor unlocks with XP cost on the predecessor. The current API seed snapshot contains 21 robots across the factions presently defined in seed data: one free Level 1 starter per seeded faction and 19 successor robots arranged into vertical graph levels 2–5. These current counts describe the seed snapshot, not a permanent faction or roster limit. The 13 hidden concept robots remain in the legacy public catalog and graph for existing clients, but cannot be researched, bought, or debug-added. The website uses separate safe endpoints that exclude hidden robots from its catalog and redact their identities in its graph.
 
 Seeded vehicle combat stats are owned by `Data/SeedData.cs` and are written idempotently on startup. Current seeded `Accuracy` values are balanced from `0.74` to `2.0`, where lower values are more accurate. `ShellSpeed` is balanced from `90` to `150` for the seeded catalog. `Speed` ranges from `1.25` to `5.95`: the global 50% reduction remains in effect, while `TZ-23 101F` has a 30% increase from its reduced value. All seeded `Acceleration` values are reduced by half again and range from `0.27` to `1.0`; `EnginePower` ranges from `700` to `1700`, with `+1000` applied to all 11 Nova Syndicate biped robots while Iron Alliance tracked robots retain their existing values. All `TraverseAcceleration` values are 100 times their corresponding `Acceleration` and range from `26` to `100`. Iron Alliance `TurretTraverseSpeed` values range from `10.5` to `25`; Nova Syndicate turret-turn values range from `44` to `78`. `TZ-23 101F` damage remains reduced by 30% to `25.2`–`37.8`.
 
@@ -58,6 +58,8 @@ Vehicle names are the current machine designations. Stable vehicle `Code` values
 - `POST /vehicles/links` creates a research link for an authenticated admin and rejects self-links, missing vehicles, and duplicates.
 - `DELETE /vehicles/links/{id:int}` deletes a research link for an authenticated admin.
 - `GET /vehicles/graph?faction=iron_alliance` returns visible and hidden `nodes`, including `enginePower`, `traverseAcceleration`, and `isVisible`, plus `edges` for the development tree.
+- `GET /site-data/catalog` returns faction descriptions and only visible robots with full characteristics, API image codes, descriptions, and incoming XP requirements.
+- `GET /site-data/tree?faction={code}` returns the complete website graph. Visible nodes include full vehicle data; hidden nodes contain only id, level, branch, and faction. Research edges include predecessor/successor IDs and required XP.
 - `GET /user-vehicles/me` and `GET /user-vehicles/xp` return owned vehicle XP/research state, `enginePower`, `traverseAcceleration`, and player Free XP.
 - `PUT /user-vehicles/me/active/{vehicleId:int}` sets active owned vehicle transactionally.
 - `POST /user-vehicles/me/buy/{code}` buys a researched visible vehicle with Bolts; hidden vehicles return `400 Vehicle is not available.`
@@ -66,11 +68,14 @@ Vehicle names are the current machine designations. Stable vehicle `Code` values
 - `POST /user-vehicles/me/add-by-code/{code}` debug-adds a visible vehicle and marks it researched; hidden vehicles are rejected as unavailable.
 - `DELETE /user-vehicles/me/{vehicleId:int}` removes a vehicle without refund and prevents removing the last vehicle.
 - `POST /user-vehicles/{vehicleId:int}/convert-freexp` moves positive Free XP amount to an owned vehicle.
+- `GET /site-data/catalog` - anonymous website endpoint for all factions and visible vehicles; returns real API stats, image code, description, purchase cost, and research predecessors.
+- `GET /site-data/tree?faction={code}` - anonymous website endpoint for all research nodes/edges; hidden nodes redact code/name/class/stats while preserving id and tree placement.
 
 ## Tests
 - No automated vehicle/research tests were found.
 
 ## Notes For Future Changes
 - Keep active vehicle changes compatible with `IX_UserVehicles_UserId_IsActive`; clear old active state before setting new active state.
+- Keep `/site-data/tree` identity redaction intact. The website uses this endpoint instead of legacy `/vehicles/graph`, whose payload is preserved for existing API clients.
 - Vehicle link mutations require the `admin` policy; normal player JWTs cannot change the research graph.
 - Update `database-ef-core.md` whenever vehicle stats, research relationships, indexes, or seed data change.

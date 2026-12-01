@@ -19,6 +19,7 @@ Future Codex sessions must read `AGENTS.md` first, then this index, then every r
 - `unity-server-status.md` - PostgreSQL-backed Dedicated Server identity, registration, heartbeat, expiration, and discovery endpoints.
 - `validation-and-error-handling.md` - DTO validation, rate limiting, ProblemDetails handling, route-specific errors, and transactional conflict handling.
 - `deployment-hosting.md` - Local/production hosting files, explicit migration/seed controls, proxy trust, HTTPS, Swagger exposure, and deployment order.
+- `website-frontend.md` - RAV React website source, API data/auth integration, SPA/static hosting, frontend development proxy, and build packaging.
 
 ## Systems Not Present
 - No checked-in test project currently exists; local API smoke/integration checks are documented in `SECURITY_HARDENING_REPORT.md`.

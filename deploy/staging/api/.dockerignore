@@ -4,6 +4,8 @@
 .vs
 **/bin
 **/obj
+**/node_modules
+**/dist
 **/TestResults
 **/.env*
 **/secrets*

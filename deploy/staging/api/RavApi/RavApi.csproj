@@ -8,6 +8,11 @@
     <AssemblyName>RavApi</AssemblyName>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <RavWebsiteDistDir Condition="Exists('ClientApp/dist/index.html')">ClientApp/dist</RavWebsiteDistDir>
+    <RavWebsiteDistDir Condition="'$(RavWebsiteDistDir)' == '' and Exists('../ClientApp/dist/index.html')">../ClientApp/dist</RavWebsiteDistDir>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
@@ -19,6 +24,19 @@
 
   <ItemGroup>
     <Folder Include="Migrations\" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RavWebsiteDistDir)' != ''">
+    <Content Include="$(RavWebsiteDistDir)/**/*"
+             Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="wwwroot/**/*"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

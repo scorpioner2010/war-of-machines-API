@@ -92,6 +92,29 @@ foreach ($sourceFile in $apiSourceFiles) {
     if ($sourceHash -ne $snapshotHash) { throw "API source/snapshot SHA-256 mismatch: $relative" }
 }
 
+$websiteSource = Join-Path $apiSource 'ClientApp'
+$websiteSnapshot = Join-Path (Split-Path -Parent $apiSnapshot) 'ClientApp'
+if (-not (Test-Path -LiteralPath $websiteSource -PathType Container) -or -not (Test-Path -LiteralPath $websiteSnapshot -PathType Container)) {
+    throw 'Website source or staging website snapshot is missing.'
+}
+$websiteSourceFiles = Get-ChildItem -LiteralPath $websiteSource -File -Recurse | Where-Object {
+    $_.FullName -notmatch '[\\/](node_modules|dist|\.git)[\\/]'
+}
+$websiteSnapshotFiles = Get-ChildItem -LiteralPath $websiteSnapshot -File -Recurse | Where-Object {
+    $_.FullName -notmatch '[\\/](node_modules|dist|\.git)[\\/]'
+}
+if ($websiteSourceFiles.Count -ne $websiteSnapshotFiles.Count) {
+    throw "Website staging snapshot file count differs from source (source=$($websiteSourceFiles.Count), snapshot=$($websiteSnapshotFiles.Count))."
+}
+foreach ($sourceFile in $websiteSourceFiles) {
+    $relative = $sourceFile.FullName.Substring($websiteSource.TrimEnd([char[]]@(92,47)).Length + 1)
+    $snapshotFile = Join-Path $websiteSnapshot $relative
+    if (-not (Test-Path -LiteralPath $snapshotFile -PathType Leaf)) { throw "Website staging snapshot is missing: $relative" }
+    $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
+    $snapshotHash = (Get-FileHash -LiteralPath $snapshotFile -Algorithm SHA256).Hash
+    if ($sourceHash -ne $snapshotHash) { throw "Website source/snapshot SHA-256 mismatch: $relative" }
+}
+
 New-Item -ItemType Directory -Path $artifactRoot -Force | Out-Null
 $bundleId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ', [Globalization.CultureInfo]::InvariantCulture)
 $bundleName = "RAV-Staging-3B-$bundleId"
@@ -154,6 +177,7 @@ try {
         "Unity files: $($sourceHashes.Count)",
         "Unity bytes: $bytes",
         "API source/project files: $($apiSourceFiles.Count) (SHA-256 matched)",
+        "Website source files: $($websiteSourceFiles.Count) (SHA-256 matched)",
         "Unity source: $([IO.Path]::GetFileName($unityBuild))",
         'Secrets: none; generate on the isolated VPS during bootstrap.',
         'Runtime deployment status: tracked in the deployment progress document.'

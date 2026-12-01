@@ -1,7 +1,7 @@
 # Validation And Error Handling
 
 ## Current Behavior
-Validation combines DataAnnotations/[ApiController] model validation with explicit controller checks. Request bodies are capped at 256 KB, auth requests are rate-limited, and unhandled exceptions are converted to generic ProblemDetails by `ApiExceptionHandler` without returning exception details to clients. Existing route-specific plain-string errors remain for compatibility.
+Validation combines DataAnnotations/[ApiController] model validation with explicit controller checks. Request bodies are capped at 256 KB. Login and registration, plus bearer-token refresh, are rate-limited at 10 requests/IP/minute; CSRF retrieval and session refresh/logout routes are excluded so normal session maintenance and cleanup remain available. Unhandled exceptions are converted to generic ProblemDetails by `ApiExceptionHandler` without returning exception details to clients. Existing route-specific plain-string errors remain for compatibility.
 
 ## Owner Files
 - `Program.cs` - configures controllers, request limits, rate limiting, and exception handling.

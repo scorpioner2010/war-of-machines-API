@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
@@ -18,7 +21,12 @@ using RavApi.Logging; // our in-memory log store (with Seq + GetSince)
 
 LocalEnvFileLoader.TryLoad(Directory.GetCurrentDirectory());
 
-var builder = WebApplication.CreateBuilder(args);
+string runtimeWebRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    WebRootPath = Directory.Exists(runtimeWebRoot) ? runtimeWebRoot : null
+});
 
 // Docker Compose secrets are mounted as files whose names are configuration keys.
 // Add this provider last so mounted secrets override JSON/environment placeholders.
@@ -66,14 +74,30 @@ builder.WebHost.ConfigureKestrel(options =>
 
 // ---------- DB ----------
 var databaseConnectionString = DatabaseConnectionStringFactory.Resolve(builder.Configuration);
+var databaseTlsServerName = builder.Configuration["RAV_DATABASE_TLS_SERVER_NAME"];
+if (!string.IsNullOrWhiteSpace(builder.Configuration["RAV_DATABASE_TUNNEL_LOCAL_PORT"])
+    && !string.Equals(databaseTlsServerName, "postgres", StringComparison.Ordinal))
+{
+    throw new InvalidOperationException("The Local API SSH tunnel requires the verified PostgreSQL TLS name 'postgres'.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(opts =>
 {
     opts.UseNpgsql(
         databaseConnectionString,
-        npgsqlOptions => npgsqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(10),
-            errorCodesToAdd: null));
+        npgsqlOptions =>
+        {
+            npgsqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorCodesToAdd: null);
+
+            if (!string.IsNullOrWhiteSpace(databaseTlsServerName))
+            {
+                npgsqlOptions.ConfigureDataSource(dataSource =>
+                    dataSource.UseSslClientAuthenticationOptionsCallback(options => options.TargetHost = databaseTlsServerName));
+            }
+        });
 });
 
 // ---------- Controllers + JSON (camelCase) ----------
@@ -174,11 +198,30 @@ builder.Services
         o.SaveToken = false;
         o.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                if (!context.Request.Headers.ContainsKey("Authorization")
+                    && context.Request.Cookies.TryGetValue("rav_access", out string? websiteToken))
+                {
+                    context.Token = websiteToken;
+                }
+
+                return Task.CompletedTask;
+            },
+            OnAuthenticationFailed = context =>
+            {
+                string reason = context.Exception is SecurityTokenExpiredException
+                    ? "jwt_expired"
+                    : "jwt_validation_failed_" + context.Exception.GetType().Name;
+                RecordAuthenticationDiagnostic(context.HttpContext, reason);
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 string? sessionIdValue = context.Principal?.FindFirst("sid")?.Value;
                 if (!Guid.TryParse(sessionIdValue, out Guid sessionId))
                 {
+                    RecordAuthenticationDiagnostic(context.HttpContext, "session_claim_missing");
                     context.Fail("Session claim is missing.");
                     return;
                 }
@@ -187,6 +230,7 @@ builder.Services
                         context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier),
                         out int tokenUserId))
                 {
+                    RecordAuthenticationDiagnostic(context.HttpContext, "user_claim_missing");
                     context.Fail("User claim is missing.");
                     return;
                 }
@@ -200,6 +244,7 @@ builder.Services
                     context.HttpContext.RequestAborted);
                 if (!active)
                 {
+                    RecordAuthenticationDiagnostic(context.HttpContext, "server_session_inactive_or_expired");
                     context.Fail("Session is revoked or expired.");
                 }
             }
@@ -230,19 +275,98 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .RequireClaim(DedicatedServerAuthenticationHandler.ServerIdClaim));
 });
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-RAV-CSRF";
+    options.Cookie.Name = "rav_csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 builder.Services.AddScoped<DedicatedServerCredentialValidator>();
 builder.Services.AddSingleton<JwtTokenService>();
 
 // ❌ no global logging providers (only explicit events we add ourselves)
 
 var app = builder.Build();
+string apiInstanceId = Guid.NewGuid().ToString("N");
+
+// Keep request diagnostics focused on match/profile traffic and all non-health failures.
+// IDs are accepted only as GUIDs; authorization headers, query strings and bodies are never logged.
+app.Use(async (context, next) =>
+{
+    bool isHealth = context.Request.Path.StartsWithSegments("/health");
+    bool isMatchRequest = context.Request.Path.StartsWithSegments("/matches");
+    bool isProfileRequest = context.Request.Path.Equals("/players/me", StringComparison.OrdinalIgnoreCase)
+                            || context.Request.Path.StartsWithSegments("/players/me/");
+    string requestId = Guid.TryParse(context.Request.Headers["X-RAV-Request-Id"].ToString(), out Guid suppliedRequestId)
+        ? suppliedRequestId.ToString("N")
+        : context.TraceIdentifier;
+    string flowId = Guid.TryParse(context.Request.Headers["X-RAV-Flow-Id"].ToString(), out Guid suppliedFlowId)
+        ? suppliedFlowId.ToString("N")
+        : "-";
+    Stopwatch stopwatch = Stopwatch.StartNew();
+
+    await next();
+
+    stopwatch.Stop();
+    int statusCode = context.Response.StatusCode;
+    if (!isMatchRequest && !isProfileRequest && (statusCode < 400 || isHealth))
+    {
+        return;
+    }
+
+    string route = context.GetEndpoint() is RouteEndpoint routeEndpoint
+        ? routeEndpoint.RoutePattern.RawText ?? "unknown"
+        : "unmatched";
+    string matchId = context.Request.RouteValues.TryGetValue("matchId", out object? routeMatchId)
+        ? Convert.ToString(routeMatchId, CultureInfo.InvariantCulture) ?? "-"
+        : "-";
+    LogLevel level = statusCode >= 500
+        ? LogLevel.Error
+        : statusCode >= 400
+            ? LogLevel.Warning
+            : LogLevel.Information;
+    string message = string.Create(
+        CultureInfo.InvariantCulture,
+        $"request_completed api_instance_id={apiInstanceId} request_id={requestId} flow_id={flowId} trace_id={context.TraceIdentifier} method={context.Request.Method} route={route} match_id={matchId} status={statusCode} duration_ms={stopwatch.ElapsedMilliseconds}");
+
+    app.Logger.Log(level, "{RequestDiagnostic}", message);
+    InMemoryLogStore.Add(new LogEvent
+    {
+        Timestamp = DateTimeOffset.UtcNow,
+        Level = level,
+        Category = "RavApi.RequestDiagnostics",
+        Message = message
+    });
+});
 
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
 app.UseCors("client");
 app.UseRateLimiter();
 
+// The browser catalog route shares its path with the legacy JSON catalog API.
+// Serve the SPA document only for HTML navigation requests; JSON clients keep the API contract.
+app.Use(async (context, next) =>
+{
+    bool isCatalogPage = string.Equals(context.Request.Path.Value, "/vehicles", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(context.Request.Path.Value, "/vehicles/", StringComparison.OrdinalIgnoreCase);
+    bool isDocumentRequest = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+    bool acceptsHtml = context.Request.Headers["Accept"].ToString()
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Any(value => string.Equals(value.Split(';', 2)[0].Trim(), "text/html", StringComparison.OrdinalIgnoreCase));
+
+    if (isCatalogPage && isDocumentRequest && acceptsHtml)
+    {
+        context.Request.Path = "/index.html";
+    }
+
+    await next();
+});
+
 // ---------- Static files (wwwroot) ----------
+app.UseDefaultFiles();
 app.UseStaticFiles();
 
 // ---------- Swagger UI ----------
@@ -257,10 +381,41 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger
 }
 
 app.UseAuthentication();
+
+// Validate after authentication so antiforgery tokens are checked against the same
+// principal that received them from GET /auth/web/csrf. Website cookies stay HttpOnly
+// and SameSite=Strict, and every unsafe cookie-authenticated request remains protected.
+app.Use(async (context, next) =>
+{
+    bool isUnsafeMethod = !HttpMethods.IsGet(context.Request.Method)
+        && !HttpMethods.IsHead(context.Request.Method)
+        && !HttpMethods.IsOptions(context.Request.Method)
+        && !HttpMethods.IsTrace(context.Request.Method);
+    bool hasWebsiteSessionCookie = context.Request.Cookies.ContainsKey("rav_access")
+        || context.Request.Cookies.ContainsKey("rav_refresh");
+
+    if (isUnsafeMethod && hasWebsiteSessionCookie)
+    {
+        var antiforgery = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>();
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context);
+        }
+        catch (Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { message = "Invalid anti-forgery token." });
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/admin"));
+app.MapFallbackToFile("index.html");
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }))
     .AllowAnonymous()
@@ -297,7 +452,9 @@ InMemoryLogStore.Add(new LogEvent { Level = Microsoft.Extensions.Logging.LogLeve
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+    bool applyMigrations = app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+    bool runSeed = app.Configuration.GetValue<bool>("Database:RunSeedOnStartup");
+    if (applyMigrations)
     {
         db.Database.Migrate();
         InMemoryLogStore.Add(new LogEvent
@@ -306,8 +463,32 @@ using (var scope = app.Services.CreateScope())
             Message = "PostgreSQL database migrated."
         });
     }
+    else if (app.Environment.IsDevelopment())
+    {
+        try
+        {
+            string[] pendingMigrations = db.Database.GetPendingMigrations().ToArray();
+            if (pendingMigrations.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    "Local API startup blocked: rav_staging schema is behind this build by "
+                    + pendingMigrations.Length.ToString(CultureInfo.InvariantCulture)
+                    + " EF Core migration(s). No migrations or seed data were applied.");
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            throw new InvalidOperationException(
+                "Local API startup blocked: rav_staging schema compatibility could not be verified. No migrations or seed data were applied.",
+                exception);
+        }
+    }
 
-    if (app.Configuration.GetValue<bool>("Database:RunSeedOnStartup"))
+    if (runSeed)
     {
         SeedData.Initialize(db, app.Configuration.GetValue<bool>("Database:SeedDevelopmentFixtures"));
         InMemoryLogStore.Add(new LogEvent { Level = Microsoft.Extensions.Logging.LogLevel.Information, Message = "Seed data ensured." });
@@ -411,6 +592,29 @@ app.MapPost("/admin/logs/clear", () =>
 }).RequireAuthorization("admin");
 
 app.Run();
+
+static void RecordAuthenticationDiagnostic(HttpContext context, string reason)
+{
+    string requestId = Guid.TryParse(context.Request.Headers["X-RAV-Request-Id"].ToString(), out Guid suppliedRequestId)
+        ? suppliedRequestId.ToString("N")
+        : context.TraceIdentifier;
+    string flowId = Guid.TryParse(context.Request.Headers["X-RAV-Flow-Id"].ToString(), out Guid suppliedFlowId)
+        ? suppliedFlowId.ToString("N")
+        : "-";
+    string route = context.GetEndpoint() is RouteEndpoint routeEndpoint
+        ? routeEndpoint.RoutePattern.RawText ?? "unknown"
+        : "unmatched";
+    string message = $"authentication_rejected route={route} reason={reason} request_id={requestId} flow_id={flowId} trace_id={context.TraceIdentifier}";
+    ILogger logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("RavApi.AuthenticationDiagnostics");
+    logger.LogWarning("{AuthenticationDiagnostic}", message);
+    InMemoryLogStore.Add(new LogEvent
+    {
+        Timestamp = DateTimeOffset.UtcNow,
+        Level = LogLevel.Warning,
+        Category = "RavApi.AuthenticationDiagnostics",
+        Message = message
+    });
+}
 
 static string GetRateLimitPartition(HttpContext context)
 {
