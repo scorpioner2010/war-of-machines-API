@@ -93,26 +93,24 @@ foreach ($sourceFile in $apiSourceFiles) {
 }
 
 $websiteSource = Join-Path $apiSource 'ClientApp'
-$websiteSnapshot = Join-Path (Split-Path -Parent $apiSnapshot) 'ClientApp'
-if (-not (Test-Path -LiteralPath $websiteSource -PathType Container) -or -not (Test-Path -LiteralPath $websiteSnapshot -PathType Container)) {
-    throw 'Website source or staging website snapshot is missing.'
+if (-not (Test-Path -LiteralPath $websiteSource -PathType Container)) {
+    throw "Canonical website source is missing: $websiteSource"
+}
+$websiteSourceDirectories = Get-ChildItem -LiteralPath $websiteSource -Directory -Recurse -Force | Where-Object {
+    $_.FullName -notmatch '[\\/]+(node_modules|dist|\.git)([\\/]|$)'
+}
+foreach ($directory in $websiteSourceDirectories) {
+    if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing symlink/reparse point in canonical website source: $($directory.FullName)"
+    }
 }
 $websiteSourceFiles = Get-ChildItem -LiteralPath $websiteSource -File -Recurse | Where-Object {
     $_.FullName -notmatch '[\\/](node_modules|dist|\.git)[\\/]'
 }
-$websiteSnapshotFiles = Get-ChildItem -LiteralPath $websiteSnapshot -File -Recurse | Where-Object {
-    $_.FullName -notmatch '[\\/](node_modules|dist|\.git)[\\/]'
-}
-if ($websiteSourceFiles.Count -ne $websiteSnapshotFiles.Count) {
-    throw "Website staging snapshot file count differs from source (source=$($websiteSourceFiles.Count), snapshot=$($websiteSnapshotFiles.Count))."
-}
-foreach ($sourceFile in $websiteSourceFiles) {
-    $relative = $sourceFile.FullName.Substring($websiteSource.TrimEnd([char[]]@(92,47)).Length + 1)
-    $snapshotFile = Join-Path $websiteSnapshot $relative
-    if (-not (Test-Path -LiteralPath $snapshotFile -PathType Leaf)) { throw "Website staging snapshot is missing: $relative" }
-    $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
-    $snapshotHash = (Get-FileHash -LiteralPath $snapshotFile -Algorithm SHA256).Hash
-    if ($sourceHash -ne $snapshotHash) { throw "Website source/snapshot SHA-256 mismatch: $relative" }
+foreach ($file in $websiteSourceFiles) {
+    if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing symlink/reparse point in canonical website source: $($file.FullName)"
+    }
 }
 
 New-Item -ItemType Directory -Path $artifactRoot -Force | Out-Null
@@ -138,10 +136,35 @@ try {
         $relative = $_.FullName.Substring($stagingRoot.TrimEnd([char[]]@(92,47)).Length + 1)
         $segments = $relative -split '[\\/]'
         if ($segments.Count -gt 0 -and $excluded -contains $segments[0]) { return }
+        if ($segments.Count -ge 2 -and $segments[0] -ieq 'api' -and $segments[1] -ieq 'ClientApp') { return }
         if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing symlink/reparse point: $($_.FullName)" }
         $destination = Join-Path $packageRoot $relative
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath $_.FullName -Destination $destination
+    }
+
+    $websitePackage = Join-Path $packageRoot 'api\ClientApp'
+    New-Item -ItemType Directory -Path $websitePackage -Force | Out-Null
+    foreach ($sourceFile in $websiteSourceFiles) {
+        $relative = $sourceFile.FullName.Substring($websiteSource.TrimEnd([char[]]@(92,47)).Length + 1)
+        $destination = Join-Path $websitePackage $relative
+        New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
+        Copy-Item -LiteralPath $sourceFile.FullName -Destination $destination
+    }
+
+    $websitePackageFiles = Get-ChildItem -LiteralPath $websitePackage -File -Recurse | Where-Object {
+        $_.FullName -notmatch '[\\/](node_modules|dist|\.git)[\\/]'
+    }
+    if ($websiteSourceFiles.Count -ne $websitePackageFiles.Count) {
+        throw "Packaged website file count differs from canonical source (source=$($websiteSourceFiles.Count), package=$($websitePackageFiles.Count))."
+    }
+    foreach ($sourceFile in $websiteSourceFiles) {
+        $relative = $sourceFile.FullName.Substring($websiteSource.TrimEnd([char[]]@(92,47)).Length + 1)
+        $packageFile = Join-Path $websitePackage $relative
+        if (-not (Test-Path -LiteralPath $packageFile -PathType Leaf)) { throw "Packaged website file is missing: $relative" }
+        $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
+        $packageHash = (Get-FileHash -LiteralPath $packageFile -Algorithm SHA256).Hash
+        if ($sourceHash -ne $packageHash) { throw "Packaged website SHA-256 mismatch: $relative" }
     }
 
     $buildDestination = Join-Path $packageRoot ("unity/build/$UnityBuildId")
@@ -177,7 +200,7 @@ try {
         "Unity files: $($sourceHashes.Count)",
         "Unity bytes: $bytes",
         "API source/project files: $($apiSourceFiles.Count) (SHA-256 matched)",
-        "Website source files: $($websiteSourceFiles.Count) (SHA-256 matched)",
+        "Website source files: $($websiteSourceFiles.Count) (canonical source copied into bundle; SHA-256 matched)",
         "Unity source: $([IO.Path]::GetFileName($unityBuild))",
         'Secrets: none; generate on the isolated VPS during bootstrap.',
         'Runtime deployment status: tracked in the deployment progress document.'

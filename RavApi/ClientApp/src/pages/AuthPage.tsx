@@ -1,9 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from 'lucide-react'
 import { PageHeading, Notice, StatusBadge } from '../components/Ui'
 import { useLanguage } from '../app/Language'
 import { useAuth } from '../app/Auth'
+
+function getSafeReturnUrl(search: string): string | null {
+  const returnUrl = new URLSearchParams(search).get('returnUrl')
+  return returnUrl === '/admin/users' ? returnUrl : null
+}
 
 export default function AuthPage() {
   const location = useLocation()
@@ -15,6 +20,12 @@ export default function AuthPage() {
   const { t } = useLanguage()
   const { login, register, player, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const returnUrl = getSafeReturnUrl(location.search)
+    if (isRegister || authLoading || !player || !returnUrl) return
+    window.location.replace(returnUrl)
+  }, [authLoading, isRegister, location.search, player])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,7 +49,9 @@ export default function AuthPage() {
         setMessage(t('Login successful.'))
       }
       form.reset()
-      navigate('/profile', { replace: true })
+      const returnUrl = !isRegister ? getSafeReturnUrl(location.search) : null
+      if (returnUrl) window.location.replace(returnUrl)
+      else navigate('/profile', { replace: true })
     } catch (reason) {
       setError(t(reason instanceof Error ? reason.message : 'Account request failed.'))
     } finally {

@@ -65,7 +65,7 @@ export default function GamePage() {
     })
   }
   return <div className="page-stack">
-    <PageHeading kicker={t('FIELD MANUAL / 01')} title={t('About the Game')} description={t('A tactical team-combat game where armor, sightlines, and the moment of a shot matter.')} actions={<StatusBadge tone="gold">{t('SOURCE-DOCUMENTED')}</StatusBadge>} />
+    <PageHeading kicker={t('FIELD MANUAL / 01')} title={t('About the Game')} description={t('A tactical multiplayer team-combat game where armor, sightlines, and the moment of a shot matter. RAV is independently developed by Taras Samaryn and has reached the playable demo stage.')} actions={<StatusBadge tone="gold">{t('SOURCE-DOCUMENTED')}</StatusBadge>} />
     <div className="game-lede panel">
       <div className="game-lede-art"><img src="/assets/06-ia-nv-coastal-patrol.webp" alt={t('Illustrative RAV artwork showing machines on a coastal patrol')} /><span>{t('ILLUSTRATIVE ARTWORK')}</span></div>
       <div className="game-lede-copy"><div className="eyebrow small">RAV // ROBOTIC ASSAULT VEHICLES</div><h2>{t('Read the field.')}<br /><em>{t('Make the opening.')}</em></h2><p>{t('Choose a machine from your faction. Coordinate with your team, use cover and visibility, and manage armor, ammunition, and reload timing in each fight.')}</p><div className="inline-stats"><span aria-busy={catalogLoading}>{catalogLoading ? <LoadingState className="loading-state-inline" label={t('Loading faction data…')} /> : <><b>{factions.length}</b> {t('factions')}</>}</span><span><b>{t('10 minutes')}</b> {t('match limit')}</span><span>{t('Third-person view')}</span></div></div>

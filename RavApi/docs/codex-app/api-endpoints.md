@@ -37,6 +37,7 @@ The API uses attribute-routed controllers plus protected minimal admin routes. J
 - `GET /auth/web/csrf` - anonymous; issues an antiforgery cookie and returns a request token for website forms/API mutations.
 - `POST /auth/web/register`, `POST /auth/web/login` - anonymous/rate-limited; accept the normal username/password body and antiforgery header, then set HttpOnly website session cookies instead of returning tokens to JavaScript.
 - `POST /auth/web/refresh`, `POST /auth/web/logout` - website cookie flow; refresh rotates the server session, logout revokes it, and both require the antiforgery header; neither consumes the credential-attempt rate limit.
+- JWT validation checks the active persisted session and synchronizes the effective `user`/`admin` role from the current player row, so admin grants and revocations apply to existing access tokens immediately.
 - `GET /players/me` - JWT required; returns player currencies, active vehicle, owned vehicles, researched vehicles, and active/owned vehicle `enginePower` and `traverseAcceleration` values.
 - `GET /players/me/statistics` - JWT required; aggregates the current player's persisted `MatchParticipant` history into overall battles/wins/losses/draws, win rate, kills, damage, reward totals, current account values, and per-played-vehicle statistics.
 - `PUT /players/me/active/{vehicleId}` - JWT required; sets active owned vehicle.
@@ -71,6 +72,16 @@ The API uses attribute-routed controllers plus protected minimal admin routes. J
 - `POST /unity-server/{serverId}/unregister` - Dedicated Server policy; marks only the authenticated server offline.
 - `GET /` and website deep links - public; serve the React website.
 - `GET /admin`, `GET /admin/logs`, `GET /admin/logs/stream`, `GET /admin/logs/snapshot`, `POST /admin/logs/clear` - admin role required.
+- `GET /admin/users` - admin role required; serves a standalone user-management page by direct URL only. It is intentionally absent from public navigation.
+- `GET /admin-api/users?search=&page=1&pageSize=25` - admin role required; searches users by username or exact numeric ID and returns only account ID/name, creation date, admin flag, MMR, balances, and owned-machine count. Page size is 1–50; search length is capped at 64.
+- `GET /admin-api/users/{userId}` - admin role required; returns the selected player's balances, MMR, battle count, owned machines and XP, and the 15 most recent admin adjustments.
+- `GET /admin-api/users/vehicles` - admin role required; returns only visible catalog vehicles eligible for admin grants.
+- `GET /admin-api/users/actions?take=50` - admin role required; returns the latest 1–100 audited account/role/vehicle actions.
+- `POST /admin-api/users/{userId}/role` - admin role and website CSRF required for cookie sessions; body `{ isAdmin, reason }`; grants/revokes admin access, protects the current admin and last administrator, serializes role changes, and audits the action.
+- `POST /admin-api/users/{userId}/vehicles` - admin role and website CSRF required for cookie sessions; body `{ vehicleId, reason }`; grants one visible catalog vehicle for free, records its research as unlocked, and makes it active if it is the player's first vehicle.
+- `DELETE /admin-api/users/{userId}/vehicles/{vehicleId}` - admin role and website CSRF required for cookie sessions; body `{ reason }`; removes owned vehicle but keeps research, chooses an XP-highest replacement if the removed vehicle was active, and prevents removal of the last vehicle.
+- `DELETE /admin-api/users/{userId}` - admin role and website CSRF required for cookie sessions; body `{ confirmationUsername, reason }`; requires exact username confirmation, disallows self/last-admin deletion and deletion during an active match, deletes user sessions/tickets and cascaded player/game records, and preserves a no-FK audit snapshot. Match participant history is deleted with the player.
+- `POST /admin-api/users/{userId}/adjustments` - admin role and website CSRF required for cookie sessions; body `{ resource, amountDelta, vehicleId?, reason }`. Supported resources are `bolts`, `adamant`, `freeXp`, `mmr`, and `vehicleXp` (the last requires a machine already owned by the target). Non-zero deltas are bounded to ±1,000,000, balances cannot become negative or exceed Int32, and a 3–240 character reason is required. Successful changes and their before/after values are committed with a durable audit record in the same database transaction.
 
 ## Tests
 - No checked-in test project exists. Local integration smoke checks cover the security-sensitive contracts and are listed in `SECURITY_HARDENING_REPORT.md`.

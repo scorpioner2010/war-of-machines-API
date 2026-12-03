@@ -796,3 +796,235 @@ The previous completion checkpoint was written using an expandable PowerShell he
 - Recommendation: publish the playable build via itch.io as free/pay-what-you-want with a verified individual payout route; add a real support/contact funnel; prepare gameplay video, one-page pitch, budget and milestone plan; approach a small set of investors/publishers; consider Steam after operational readiness and acceptable $100 fee. Do not reopen the FOP or create a company solely to host the demo; get Ukrainian tax advice before recurring commercial receipts.
 - No account, website, server, code, build, store listing, campaign, or external outreach was changed or submitted.
 - Status: COMPLETE. Completed: 2026-12-02 (Asia/Manila).
+
+## 2026-12-02 08:57:55 +08:00 — Diagnose the default robot icon appearance — IN_PROGRESS
+- **User request:** Inspect why the default robot icon looks funny or strange; clarification: the user means the icon of the default robot.
+- **Scope:** Inspect the actual starter-robot source image, its stable-code mapping, and UI rendering dimensions/cropping. Diagnose only; do not edit or generate assets without a direct request.
+- **Acceptance:** Explain whether the odd appearance comes from the source art or how the site renders it, with the confirmed image path.
+
+### Starter icon diagnosis — 2026-12-02 08:58:45 +08:00
+- The Nova Syndicate starter machine (
+v_l1_starter, N-4 Whitecap) maps to public/assets/nv-nv-l1-starter.webp through src/data/vehicleImages.ts.
+- Inspected the actual source asset and Tech Tree renderer. The image itself has a wide, boxy turret/body, a large front cannon, and short legs; the rendered node uses object-fit: contain in an 86×64 px image area, so it is not stretched or cropped. The odd silhouette comes from the source artwork.
+- No source asset or UI code was changed.
+- **Status:** COMPLETE.
+- Journal correction: the PowerShell here-string interpolated the leading `$n` in `nv_l1_starter`; the intended stable code is `nv_l1_starter`.
+
+## 2026-12-02 09:09:07 +08:00 — Install selected locked-research robot icon — IN_PROGRESS
+- **User request:** Use the selected short-legged robot icon as the default silhouette in locked research nodes and replace the old icon.
+- **Scope:** Verify the chosen PNG and current canonical/staging Tech Tree implementation; add the asset, replace the inline SVG in both mirrored website sources, update the frontend owner documentation, and validate build/browser rendering. Preserve all unrelated working changes.
+- **Acceptance:** Every locked node displays the selected brass icon on transparent background; open vehicle nodes remain unchanged; canonical and staging website copies match.
+
+### Selected icon integrated and builds passed — 2026-12-02 09:13:26 +08:00
+- Copied the user's selected PNG into canonical and staging `ClientApp/public/assets/locked-machine-silhouette.png`, preserving alpha and resizing to a 1024×1024 Power-of-Two canvas with premultiplied-alpha LANCZOS. The two asset hashes match.
+- Replaced the inline generic SVG in canonical and staging `TechTreePage.tsx` with the shared PNG asset. Tuned its display size/position so it fits the icon cell beside the lock badge. Updated both website frontend owner docs.
+- Canonical and staging `npm run build` both passed. `git diff --check` passed; only Git's expected CRLF conversion warnings appeared. Source, CSS, and asset hashes match between canonical and staging.
+- The local API is not listening on port 5220, so a direct local page check cannot run yet. Next run lint and use the frontend development server with a read-only proxy to the existing staging catalog/tree API to visually confirm the locked nodes.
+
+## 2026-12-02 09:19:26 +08:00 — Use one canonical frontend source for staging packages — IN_PROGRESS
+- **User request:** Remove the need to maintain two website source copies; make Unity/API and staging use the canonical RavApi/ClientApp source.
+- **Scope:** Change the staging bundle packager to materialize ClientApp from the canonical source into the self-contained bundle at packaging time; remove the tracked staging frontend source snapshot; update package and frontend/deployment documentation; preserve runtime bundle layout and Docker context.
+- **Acceptance:** The repository has one maintained frontend source; Unity root Dockerfile still builds it; staging package assembly generates a complete frontend copy with hash verification; local canonical build and staging packager/static validations pass without changing any VPS or live service.
+- **Status:** IN_PROGRESS. Preserve existing API snapshots and unrelated working-tree changes. Do not commit, deploy, or mutate production/staging services.
+
+### Locked research icon — completed 2026-12-02
+- The selected transparent robot PNG is now the canonical locked-node icon. The local browser rendered the API-backed Iron Alliance tree: all 6 locked-node `<img>` assets loaded successfully at 1024×1024; 4 visible vehicle nodes remained intact. The in-app browser tab and Vite process were closed afterward.
+- Canonical frontend `npm run build` passed. Staging API catalog/tree proxy returned HTTP 200 with 8 catalog vehicles and 11 Nova Syndicate nodes/10 edges during the visual check.
+- Status: COMPLETED.
+
+### One canonical frontend source for both builds — completed 2026-12-02
+- Removed the tracked staging `ClientApp` source snapshot (95 tracked paths) and ignored the old generated staging build directory. `RavApi/ClientApp` is now the single maintained frontend source. Unity's root Dockerfile builds it directly; staging packaging materializes it into `api/ClientApp` in the temporary self-contained bundle and verifies file count plus SHA-256 before archive creation.
+- The first package attempt exposed pre-existing drift in four clean staging API source files required by the existing API parity gate. Synchronized only `MatchesController.cs`, `ApiExceptionHandler.cs`, `DatabaseConnectionStringFactory.cs`, and `DedicatedServerAuthenticationHandler.cs` from canonical API source; all 57 `.cs`/`.csproj` files now match. No active server or database was changed.
+- Updated frontend/deployment docs, staging README/Dockerfile notes, and `.gitignore` for the generated bundle path.
+- Verification: canonical `npm run build` passed; PowerShell packager syntax parsed; source icon/tree visual check passed; full `package-staging-bundle.ps1` passed, its Unity source/payload hashes matched 189/189 files, it included 96 canonical frontend files with matching SHA-256, and archive manifest/checksum verification passed. `git diff --check HEAD` passed with only expected line-ending warnings.
+- Created local bundle `deploy/staging/artifacts/RAV-Staging-3B-20261202T012934Z.tar.gz` (SHA-256 `4b6d224bb987464781472fe00cf57d4d4113875ea94da00bad6ff943ebf36a3d`). No Docker image build, VPS deployment, database operation, or production change was performed.
+- Status: COMPLETED.
+
+
+## 2026-12-02 09:39:50 +08:00 — Add a focused administrator user-management page — IN_PROGRESS
+- **User request:** Create a separate, simple, convenient admin page to list/search users and safely modify user parameters, including currency and XP; add other useful admin actions where justified.
+- **Scope:** Inspect existing admin auth, player/profile and economy APIs, frontend routing/style, and audit/logging patterns. Reuse admin authorization, add narrowly scoped admin APIs/UI, validate bounds and audit mutations, update system docs. Do not mutate real user accounts or deploy.
+- **Acceptance:** An authorized admin can search/select users, inspect relevant balances/progression, apply bounded adjustments with clear confirmation/result feedback, and audit the change; regular users cannot access the page or endpoints.
+- **Status:** IN_PROGRESS. Preserve existing user edits and live staging/production data.
+
+### Admin user-management page implemented — 2026-12-02
+- Added a standalone page at `/admin/users`, served from outside `wwwroot` only through an endpoint requiring the existing `admin` role. No link or route entry was added to the public-site navigation.
+- Added admin-only paginated search by username/ID, profile/progression details, and bounded adjustments for Bolts, Adamant, Free XP, MMR, and owned-machine XP. Deltas are atomic, limited to ±1,000,000, cannot produce negative/overflow balances, and require a reason. The new durable audit row records actor, target, resource, before/after values, machine snapshot, reason, and timestamp in the same transaction.
+- Added migration `20261202014551_AddAdminPlayerAdjustmentAudit`; it was generated but not applied to any database. No real account was changed and no deployment was performed.
+- Synchronized the canonical API source/project files and protected admin page into the staging API snapshot; all 61 `.cs`/`.csproj` files match, and both admin page copies have the same SHA-256.
+- Validation: canonical and staging `dotnet build --no-restore` both passed with 0 warnings/errors; inline admin JavaScript passed `node --check`; `git diff --check` passed (Git reported only line-ending notices). The already-running process on port 5220 is still the earlier build and currently falls back to the public SPA at `/admin/users`; the admin page becomes available after the updated API is built/restarted and its audit migration is applied through the controlled migration step.
+- **Status:** COMPLETED. No live database migration or service restart was performed.
+
+## 2026-12-02 10:07:52 +08:00 — Diagnose admin page 403 on Netcup — IN_PROGRESS
+- **User request:** Investigate why the new direct admin page at /admin/users returns HTTP 403 after the API deploy and fix the cause.
+- **Scope:** Inspect deployment/source routing, admin role claims/provisioning, and browser response. Preserve role protection; do not grant broad/public access or alter real accounts without verified authorization. No secrets or passwords in chat.
+- **Acceptance:** Explain the precise source of the 403 and make the page accessible to the intended administrator while keeping non-admin users denied. Record checks and deployment/database requirements.
+- **Status:** IN_PROGRESS.
+- **Confirmed cause (2026-12-02):** The live same-origin `GET /players/me` returned account `zekziner`, ID `7`, `isAdmin: false`. Registration hard-codes `IsAdmin=false`; JWTs carry `user` or `admin` from that database flag; both `/admin/users` and `/admin-api/users/*` require role `admin`. Therefore the 403 is the intended authorization result, not a missing frontend route. No account or database was changed.
+- **Required to finish:** Explicit owner authorization is needed before promoting account ID 7 to admin because that grants access to all player records and economy/progression adjustments. After promotion, sign out/in to receive a fresh role claim. The deployed DB must also have migration `20261202014551_AddAdminPlayerAdjustmentAudit` applied; our codebase/docs show it was generated but never applied by us, and the user-detail endpoint queries that audit table. Whether it was manually applied on staging is unverified.
+- **Authorization received (2026-12-02):** User explicitly confirmed promoting `zekziner` (ID 7) to admin in staging. Perform only the ID+username-guarded role update; preserve page/API authorization. Verify state without exposing secrets, then tell user to sign out/in for a refreshed JWT claim.
+
+- **Netcup preflight passed:** Strict-host-key SSH reached `rav-staging-postgres-1`; database identity is `rav_staging` / runtime role `rav_staging_runtime`; the exact guarded row was `7 | zekziner | false`. No other account was queried or changed. Proceeding with one row-only update.
+- **Role update completed (2026-12-02):** On Netcup `rav_staging`, guarded update `WHERE Id=7 AND Username=zekziner AND IsAdmin=false` changed exactly one row. Read-after-write confirmed `7 | zekziner | true`. No other player rows were changed.
+- **Remaining admin-page dependency:** Read-only migration-history check returned false for `20261202014551_AddAdminPlayerAdjustmentAudit`. The user-detail endpoint reads this table, so profile details/audit and adjustments will need the controlled staging migration job. It requires a fresh validated staging backup and is separate from the explicitly authorized role update; not applied in this operation. Ask before running the migration job.
+- **Status:** IN_PROGRESS; role grant is complete. User must sign out and sign in again for a fresh JWT; migration remains pending authorization.
+- **Follow-up test requested (2026-12-02):** User reported that /admin/users still displays HTTP 403 after the role update and asked me to test it directly. Re-check current browser session and live route/API behavior; do not weaken authorization. Distinguish stale JWT/cookie state from a server-side role/config issue and the already-confirmed pending audit migration.
+
+- **Follow-up browser comparison (2026-12-02):** In the user's Chrome profile, a fresh `/players/me` request succeeds for ID 7 `zekziner` and reports `isAdmin: true`, but `/admin-api/users` and `/admin/users` return 403. The in-app browser's separate session can list users. The Chrome session is authenticated but its JWT role claim is stale from before the admin promotion; `OnTokenValidated` checks session validity only, while JWT role is set at token issuance. Fix by syncing the role claim from the current player row during JWT validation, preserving the existing `admin` policy. The admin detail panel's database migration dependency is a separate issue and remains unapplied/unverified.
+- **Implementation checkpoint (2026-12-02):** Updated canonical and staging `Program.cs` JWT validation to load active session plus current `Players.IsAdmin` in one database query and replace the validated identity's role claim with `admin` or `user`. This makes grants/revocations immediate while preserving the same protected routes. Updated both copies of the auth/authorization guide. No live deployment or database migration was run.
+- **Validation (2026-12-02):** `dotnet build RavApi/RavApi.csproj --no-restore` and the staging snapshot build both succeeded with 0 warnings/errors. `git diff --check` passed for the changed API/docs/journal files; canonical and staging `Program.cs` contents match.
+- **Live-browser result:** Before deploying this fix, Chrome still returns 403 for `/admin/users` and `/admin-api/users`; `/players/me` succeeds and confirms the account is authenticated/admin in the database. The in-app admin session loads the 7-user list, while profile detail still fails due the separately pending audit migration. The running staging service has not been redeployed, so the new role-sync behavior is not live yet.
+- **Next step / status:** Publish the updated staging API through the user's Unity deployment panel, then verify `/admin/users` in the same Chrome session. Keep the task `IN_PROGRESS` until that live verification; do not apply the audit migration as part of this fix.
+
+## 2026-12-02 10:41 +08:00 — Retest after owner redeployed admin-role fix — IN_PROGRESS
+- **User request:** The user reports they rebuilt and redeployed, but `/admin/users` still does not work. Reproduce in Google Chrome, find the new cause, rebuild/redeploy the correct API artifact ourselves where available, and continue live testing until the admin site works in Chrome.
+- **Scope:** Preserve the current admin-only authorization, existing repository edits, live account data, and the previously recorded pending audit migration. Trace the Unity/build-panel artifact path and verify the deployed `/admin/users` and `/admin-api/users` responses. Do not apply the audit migration unless separately authorized.
+- **Acceptance:** In the user's Chrome profile, the admin URL serves the page and the user list/API load successfully for `zekziner`; ordinary users remain denied. Record any separate profile-detail/migration dependency.
+- **Status:** IN_PROGRESS.
+- **Post-redeploy retest:** Current Chrome session returns 200 for `/players/me` and `/admin-api/users`; `/admin/users` serves the HTML after the session has been exercised, but its profile-detail request `/admin-api/users/7` returns 500 (`traceId` captured in the browser only). The user list is visible; the detail panel still fails.
+- **Confirmed likely cause:** `GetDetails` reads `AdminPlayerAdjustments`, and staging's deployment runbook requires a separate migrator run. Previous read-only history check showed migration `20261202014551_AddAdminPlayerAdjustmentAudit` absent. User's current request now directs end-to-end staging rebuild/deploy/testing until functional; proceed staging-only with its controlled backup/migration/deploy pipeline, preserving production and unrelated data.
+
+- **Final root cause (verified):** The live staging API image had been rebuilt separately from its database migration. `/opt/rav-staging/api` was an older build context without the admin-audit migration, and `rav_staging.__EFMigrationsHistory` did not contain `20261202014551_AddAdminPlayerAdjustmentAudit`; the admin profile endpoint queried the missing table and returned HTTP 500. This was a schema/deployment mismatch in the single staging database, not evidence of a second staging database.
+- **Staging repair:** Packaged and checksum-verified `RAV-Staging-3B-20261202T024855Z.tar.gz` (SHA-256 `5232857c2dc2e0452263a0c0b7e275f1885a4ceb8f36bfc73f9eb4a7598be249`; 647 manifest entries). Preserved the previous API source context at `/opt/rav-staging/api.previous-codex-20261202T024855Z` and `/var/backups/rav-staging/source/api-before-codex-20261202T024855Z`. Created validated PostgreSQL backups `/var/backups/rav-staging/postgres/rav-staging-20261202T025121Z.dump` and `/var/backups/rav-staging/postgres/rav-staging-20261202T025327Z.dump` before migration.
+- **Build/deploy:** Ran the staging-only deployment as release `codex-20261202-adminfix`. Rebuilt `rav-api:staging-codex-20261202-adminfix` and the migrator, applied the missing migration, completed the seed stage, and restarted API/Caddy. The API, Caddy and PostgreSQL containers are healthy; `/health/live` and `/health/ready` both return HTTP 200. Migration history now shows `20261202014551_AddAdminPlayerAdjustmentAudit` as the latest migration.
+- **Chrome verification:** In the user's Chrome session, `/admin/users` loads normally; the admin list shows 7 users, `zekziner`'s profile and vehicle details load, and searching for `zekziner` returns one matching account. Restored the full list and left the page open in Chrome. No profile adjustment was submitted.
+- **Status:** COMPLETE. Completed: 2026-12-02 (Asia/Manila).
+## 2026-12-02 — Fix Chrome direct-navigation 401 on admin page — IN_PROGRESS
+- **User request:** Diagnose why testing the admin page in Chrome shows HTTP 401 even though the user is signed in; fix and verify the cause.
+- **Scope:** Trace website auth cookies, admin page route protection, browser navigation behavior, and staging deployment. Preserve admin-only access to data/actions, CSRF protection, existing database/accounts, and unrelated local changes. Deploy only the confirmed auth-navigation fix to staging if tests support it.
+- **Acceptance:** Direct navigation to `/admin/users` works in the user's Chrome session; admin list/data remain protected and load for `zekziner`; document and verify a root cause with live/browser evidence.
+- **Start:** 2026-12-02 (Asia/Manila).
+- **Status:** IN_PROGRESS.
+- **Next:** Read API orientation/auth system documentation, inspect current working-tree state and cookie/page owners, then reproduce the distinction between external direct navigation and same-origin navigation.
+## 2026-12-02 — Extend admin controls for accounts and vehicles — IN_PROGRESS
+- **User request:** Add admin actions to grant/revoke admin role, delete accounts, grant vehicles, and remove vehicles. Show the available vehicle names and explain how the admin uses each action. Then rebuild and deploy the API.
+- **Scope:** Extend the existing hidden admin page and admin-only API with explicit confirmations, authorization and integrity guards, and auditable changes. Inspect current vehicle catalog and account/vehicle/match relationships before implementing deletion semantics. Preserve player history where possible, existing accounts, database safety, and unrelated working-tree changes. Build, validate, package, and deploy to staging only; verify the live admin controls without changing any real accounts.
+- **Acceptance:** The staging admin can safely manage roles/accounts/vehicle ownership from `/admin/users`; the page lists exact vehicle names; API and UI builds pass; deployment health and read-only live admin behavior are checked; final response explains each operation and its risks/constraints.
+- **Start:** 2026-12-02 (Asia/Manila).
+- **Status:** IN_PROGRESS.
+- **Next:** Read the API system index and admin/auth/player/database/deployment docs; inspect current working tree and relationship/delete rules before coding.
+### Resolution of direct-navigation report — 2026-12-02
+- The owner subsequently reported that the admin page now appears to work. No cookie/auth source change was made for the earlier Strict-cookie hypothesis; this task continues with the newly requested admin controls rather than treating an unverified cookie change as implemented.
+- **Status:** Owner reports working; no further change requested for direct navigation.
+
+### Admin controls discovery checkpoint — 2026-12-02
+- Existing working tree already contains substantial, intentional website/admin work from earlier tasks, including the standalone admin page, admin users API, the player-adjustment migration, current admin role synchronization, the one-source frontend packaging changes, and locked-machine icon. Preserve all of it; do not reset or discard.
+- Current database model cascades player deletion to `UserVehicles`, `UserVehicleResearches`, and `MatchParticipants`; `UserSessions` and `ConnectionTickets` have no player FK, so delete must explicitly remove them in the same transaction. Existing player-adjustment audit rows have no FK and remain after deletion.
+- Current `UserVehiclesController` prevents removing a player's last machine and picks a replacement active machine when the active one is removed. Admin actions will keep the same invariant. Revoke also removes active ownership and picks a replacement; research records remain as they do after the normal sale flow.
+- Current visible catalog has 8 machines (4 per faction); hidden entries are not playable/unlockable. Admin grant selector will use only `Vehicles.IsVisible=true`, with live names from the API.
+- Implementation decision: add an append-only `AdminUserActionAudits` table without player foreign keys (so account-deletion evidence survives), current-admin/self/last-admin protections, exact username deletion confirmation, bounded mutation DTOs, and CSRF through the existing global cookie-auth middleware. No actual player account or balance will be changed during smoke testing.
+- **Next:** Implement canonical endpoints/UI/docs and additive migration, mirror API-owned files into the staging package source, build and validate locally, then package and deploy the API to staging using the existing backed-up migrator pipeline.
+### Admin account and vehicle controls — deployed to staging (2026-12-02)
+- Implemented admin grant/revoke with self/last-admin protections; exact-name and reason confirmation for account deletion; active-match deletion guard; visible-catalog vehicle grant (free, research unlocked, first machine active); vehicle removal (last machine protected, active replacement chosen, research retained). Role, account, and vehicle mutations have a durable append-only audit with identity snapshots and no player FK so deletion evidence remains.
+- Admin page remains hidden from public navigation at `/admin/users`. It now shows a global recent-action log, per-account action history, owned machines, and a dynamic grant selector. Cookie-authenticated mutations use existing CSRF enforcement. No actual account, role, balance, or vehicle data was mutated during verification.
+- Added migration `20261202034046_AddAdminUserActionAudit`; canonical and staging API builds passed with 0 warnings/errors, the admin page inline JS passed `node --check`, package validation passed, and source/staging `.cs`/`.csproj` parity passed.
+- Built and deployed staging API release `codex-20261202-admin-controls` from archive `deploy/staging/artifacts/RAV-Staging-3B-20261202T034430Z.tar.gz` (SHA-256 `454cdbe8f83d0c83a7686c455f19d0e843ffa4f87c3f292596ba85f789bf3e1d`). The prior API context remains at `/opt/rav-staging/api.previous-codex-20261202-admin-controls` and `/var/backups/rav-staging/source/api-before-codex-20261202-admin-controls`. Staging PostgreSQL backup before migration: `/var/backups/rav-staging/postgres/rav-staging-20261202T035246Z.dump`.
+- Migration `20261202034046_AddAdminUserActionAudit` is present in staging history. API, Caddy, and PostgreSQL containers are healthy; `/health/live` and `/health/ready` return HTTP 200. Unauthenticated requests to `/admin/users`, `/admin-api/users`, and `/admin-api/users/vehicles` return HTTP 401 as expected. Public catalog returns 8 visible machines: TZ-18, TZ-23 101F, TZ-42, YUG Titan, N-4 Whitecap, N-17, ARGUS-7B, Cormorant 8C.
+- Authenticated visual verification in Chrome was attempted after deployment, but Computer Use stopped because it could not confidently determine the active browser URL. No further UI actions were taken. The server-side build/deploy and read-only checks passed; the owner's signed-in page can be reloaded at `https://api.staging.62-83-120-40.sslip.io/admin/users` to inspect the controls.
+- **Status:** COMPLETE; authenticated visual check is limited by the stopped Computer Use session.
+## 2026-12-02 — Diagnose and repair admin page in Google Chrome — IN_PROGRESS
+- **User request:** Open Chrome, determine why the staging admin page fails there, and make the admin page work in Chrome.
+- **Scope:** Reproduce in the user's Chrome session and compare it with the staging server and any working browser session; inspect authentication cookies, redirects, routing, and API responses; fix the confirmed cause while keeping all admin routes protected. Do not mutate accounts, roles, balances, or vehicles during testing. Deploy to staging only if a code fix is needed and report precisely what was verified.
+- **Acceptance:** The signed-in Chrome session can directly open `/admin/users`, load the user list and selected user details, while unauthenticated users remain denied.
+- **Start:** 2026-12-02 (Asia/Manila).
+- **Status:** IN_PROGRESS.
+- **Next:** Read API system docs, compare current Chrome behavior against staging endpoints, then test and fix the failing browser path.- **Owner-provided staging test login:** User explicitly supplied the staging admin username/password so I can authenticate to the site for Chrome diagnosis. Use only in the RAV staging login page if needed; never echo or persist the password. This is authorization to test sign-in only, not to change account data.
+## 2026-12-02 — Підключити наявні іконки техніки в адмінці — IN_PROGRESS
+- **Запит:** Перевірити, чи адмінка підтягує наявні іконки техніки; якщо ні — підключити їх за загальним правилом повторного використання іконок RAV.
+- **Межі:** Перевірити адмінський список техніки, canonical icon map/assets та всі відповідні поверхні адмінки. Не змінювати акаунти, ролі, валюту, досвід, власність техніки чи базу даних. Зберегти наявні зміни в робочій копії. Перевірити збірку та відображення; staging-деплой лише в межах чинної авторизації користувача на проєкт.
+- **Критерій завершення:** На адмінській сторінці відповідні наявні іконки відображаються у списках/виборі техніки; збірка й перевірка проходять; дані гравців не змінені.
+- **Старт:** 2026-12-02 (Asia/Manila).
+- **Статус:** IN_PROGRESS.
+- **Розширення обсягу (2026-12-02):** Користувач попросив перевірити весь сайт та адмінку, виправити підтверджені проблеми, підключити наявні іконки й після цього передеплоїти staging для його тестування в браузері. Додаткове приймання: пройти всі публічні маршрути та безпечні кнопки/форми, перевірити адмінку read-only; не виконувати рольові, економічні, vehicle чи account mutations.
+## 2026-12-02 — Повний аудит сайту й адмінки; staging передеплоєно — COMPLETE
+- **Запит:** Перевірити весь сайт та адмінку, виправити знайдене, передеплоїти staging і залишити сторінки для перевірки власником у Chrome.
+- **Знайдена проблема:** У staging snapshot файл RavApi/AdminPages/users.html відрізнявся від canonical-файлу. Збірка використовувала застарілу адмінку без мініатюр власної техніки та прев’ю під час видачі/вибору машини. Синхронізовано canonical HTML у staging snapshot; обидва файли мають SHA-256 B1F1E9BF2A6439F1E6C72A53AAE3DD4D1433DB7B610617CF0DB51569F397FB51. Використовується спільна карта зображень сайту й адмінки.
+- **Пакет:** deploy/staging/artifacts/RAV-Staging-3B-20261202T045918Z.tar.gz, SHA-256 fb159352746a9ec14678909daaa8c2ae225b79533d1f1ef14fa9ac0e921572a2. Маніфест пакета перевірено на сервері; HTML адмінки збігається з canonical.
+- **Деплой:** API образ rav-api:staging-codex-20261202-admin-icons активний і healthy. Перезапущено лише контейнер API; PostgreSQL, Caddy, Unity, схема та дані гравців не змінювалися. Міграції/seed не запускалися.
+- **Перевірка HTTP:** /vehicles віддає HTML для браузерного Accept і JSON для API Accept; /health/live, /health/ready, карта зображень і файл зображення — 200. Без входу /admin/users скеровує на login, а /admin-api/users повертає 401.
+- **Chrome:** Перевірено всі відомі публічні маршрути (головна, гра, каталог, сторінки роботів обох фракцій, дерево, профіль, roadmap, media, contact, login/register, privacy/terms, очікуваний 404). У маршрутах немає зламаних img; початкові індикатори завантаження змінюються на дані після відповіді API. Перевірено пошук, очищення/фракцію/рівень каталогу й перемикачі список/сітка, дерево обох фракцій та вкладки профілю. Консоль браузера без помилок.
+- **Адмінка:** Chrome показав список і профіль. Перевірено пошук і вибір користувача, власні мініатюри й обидва прев’ю: п’ять зображень завантажилися з правильних /assets/*.webp, усі мають природну ширину 1024 px. Перемикач досвіду показує прев’ю машини; самостійне зняття адмін-ролі та видалення власного акаунта заблоковані. Кнопки зміни балансу, ролей, техніки та акаунтів під час перевірки не виконувалися.
+- **Результат:** Chrome лишено відкритим на каталозі та адмінці для тестування власником. Жодних користувацьких ігрових даних не змінено.
+## 2026-12-03 — Remove BOBCATTRACK from public RAV website — IN_PROGRESS
+- **User request:** Remove public BOBCATTRACK/BobcatTrack/Bobcat Track branding across all public pages, metadata, and language variants; replace with neutral independent-developer/RAV project wording. Do not publish or deploy.
+- **Scope:** Inspect only public website source/content and locale/metadata owners. Change public branding only; do not rename API, database, server, package, namespace, or other runtime identifiers. No gameplay, media, feature, roadmap, or contact-data changes.
+- **Acceptance:** All public UI/routes and locale resources no longer show the three brand spellings; specified presenter/studio/API badges become neutral per locale; public metadata/SEO/Open Graph are checked; remaining technical-only identifiers are recorded. No tests, build, publish, or deployment.
+- **Start:** 2026-12-03 01:10 Asia/Manila.
+- **Pre-existing state:** The repository already has extensive modified/untracked API/frontend/admin/staging work and a modified TASK.md. Preserve all of it; this entry is append-only and task changes will be limited to the public branding strings.
+- **Next:** Read frontend ownership/docs, then search canonical public website source and identify every locale and public metadata source before editing.
+
+### Public branding inventory — 2026-12-03 01:13 +08:00
+- Read the canonical frontend owner guide: `RavApi/ClientApp` is the sole maintained website source; staging packaging materializes it from this canonical tree and verifies hashes. No duplicate frontend source needs editing.
+- The site supports EN/UK/RU (`src/app/Language.tsx`). Public references are in `index.html` SEO description, language-specific hero/contact/legal/media copy and runtime description, `HomePage.tsx`, `SiteShell.tsx`, and `AdditionalPages.tsx`.
+- The old public identity also appears in the Contact card, its copy-label button/clipboard value, footer/sidebar, home hero kicker, and inaccurate description of the author. Generic “studio” wording appears in legal and media captions. No Open Graph or Twitter title/description tags are configured; the static document title and dynamic page titles contain only RAV.
+- Inspected the RAV wordmark asset: it contains only “RAV / Robotic Assault Vehicles”; the media file itself is already neutral and will not be changed. The public text caption can use neutral RAV-project attribution.
+- Remaining repository changes are extensive and pre-existing (API, frontend, admin, staging packaging, assets, generated obj files); no task files are to be reset or broadly synchronized. No source files have been changed for this task yet.
+- **Decision:** Replace public author/studio positioning with “Independent game project” and “Developer / Independent developer” in EN/UK/RU; neutralize developer-referenced legal text and the public wordmark caption without changing the image, behavior outside the developer label copier, API/service naming, gameplay, roadmap, or contact data. Do not add Open Graph claims. No tests/build/deploy.
+
+### Neutral public branding implemented and verified — 2026-12-03 01:20:14 +08:00
+- Updated the public home hero, sidebar/footer, contact/developer card and copy label, legal-page references, localized media caption, static SEO description, and runtime localized description. The author label is now “Developer / Independent developer”; the badge is “RAV PROJECT”; the home kicker is “INDEPENDENT GAME PROJECT” or its localized equivalent.
+- Updated the asset preparation script's fallback wordmark caption so future generated media metadata remains neutral. The actual RAV wordmark image was inspected and left unchanged; it contains only RAV / Robotic Assault Vehicles.
+- Changed files: `RavApi/ClientApp/index.html`, `RavApi/ClientApp/src/app/Language.tsx`, `RavApi/ClientApp/src/components/SiteShell.tsx`, `RavApi/ClientApp/src/pages/HomePage.tsx`, `RavApi/ClientApp/src/pages/AdditionalPages.tsx`, `RavApi/ClientApp/src/styles.css`, `RavApi/ClientApp/src/data/media.json`, and `RavApi/ClientApp/scripts/prepare-assets.mjs`.
+- **Verification:** Static source scan across the canonical website (including public source, localization dictionaries, metadata, and asset-generation copy) found zero BobcatTrack/Bobcat Track/old live-badge/studio-brand references. A repository-wide text scan found the requested brand only in this internal TASK.md record; no filenames or runtime technical identifiers contain it. Static and dynamic page titles contain only RAV. No Open Graph/Twitter metadata is configured.
+- `git diff --check` reported no whitespace errors; Git printed only its configured LF-to-CRLF notices. No build or tests were run, as requested. Nothing was published or deployed; staging/live site remains unchanged until the owner deploys.
+- **Status:** COMPLETED. Completed: 2026-12-03 01:20:14 +08:00 (Asia/Manila). Pre-existing modified/untracked files were preserved; no commit or push was performed.
+
+## 2026-12-03 — Present RAV as an independent playable-demo project — IN_PROGRESS
+- **User request:** Clearly state that RAV is an independently developed multiplayer game by Taras Samaryn, at the playable-demo stage, with support funding continued development and possible specialist help for later milestones if budget permits. Keep copy truthful and avoid implying a company, studio, team, hired developers, timeline, budget, or guaranteed spending.
+- **Scope:** Review existing site structure/copy; make small targeted additions in existing relevant pages/blocks and EN/UK/RU translations. Do not create a new page/block if existing content can carry the message. Preserve all unrelated and earlier uncommitted work; no API/gameplay/database/deployment changes.
+- **Acceptance:** Prospective players and supporters can find the independent-developer, playable-demo, and conditional funding message in existing public site structure; all existing site languages receive natural copy; no unsupported claims or contacts are introduced.
+- **Start:** 2026-12-03 02:16:27 +08:00 (Asia/Manila).
+- **Pre-existing working tree:** Existing RAV website branding edits from the previous task and extensive API/admin/staging work remain uncommitted. Preserve them; modify only relevant public copy and append this journal entry.
+- **Next:** Read frontend ownership/icon guidance, inspect home/about/support structure and language dictionaries, then make a focused copy update and verify source/locales statically.
+
+### Existing placement and copy decision — 2026-12-03 02:18:21 +08:00
+- Frontend ownership guide confirms `RavApi/ClientApp` is canonical and staging packaging derives from it. The site already supports EN/UK/RU.
+- Reviewed existing layout: the homepage has a `DEVELOPMENT` rail panel with a roadmap link; `/game` is the existing About the Game page; `/contact` already has a Developer card and a Support and voluntary contributions notice. The current support notice explicitly says no payment account/link is available. `/roadmap` distinguishes source-documented systems from unconfirmed suggestions and has no release dates.
+- **Decision:** Reuse those exact existing placements: show “Playable demo stage” and Taras Samaryn in the homepage development rail; add the independent-developer/demo facts to the About page summary and contact identity; put the full conditional support wording in the existing support notice, retaining its no-payment-channel disclosure. Update EN/UK/RU and the English/localized SEO description. Do not create UI blocks, new payment links, or roadmap promises; no icon/media changes are needed.
+- No source changes for this task have been made yet.
+
+### Independent developer / playable-demo copy implemented and verified — 2026-12-03 02:23:20 +08:00 (Asia/Manila)
+- Updated existing public placements only: homepage development rail, About the Game summary, and Contact & Support developer/support content. Identified Taras Samaryn as the independent developer; stated the project has reached a playable demo stage; described support as funding continued development and possible specialist help only if the budget allows.
+- Updated the developer card and copy action to show/copy “Taras Samaryn”. Kept the existing notice that no public payment account, wallet, or payment links are available.
+- Added corresponding UK and RU translations and updated static and runtime localized SEO descriptions. No page, UI block, contact channel, payment flow, roadmap date, company, or team claim was added.
+- Verification: Static check confirmed each new user-facing key has UK and RU translations, the copy action writes the exact developer name, and the payment-channel disclosure remains. git diff --check passed; Git only emitted its configured LF-to-CRLF notices. No build, tests, preview, or deployment was run.
+- Pre-existing working-tree modifications were preserved. No commit or push was performed.
+- Status: COMPLETED. Completed: 2026-12-03 02:23:20 +08:00 (Asia/Manila).
+
+## 2026-12-03 — Diagnose failed admin balance adjustment — IN_PROGRESS
+- **User request:** Find and fix why the admin resource credit shown in Chrome fails. Verify the screenshot's confirmed +1,000 Bolts request before any retry; preserve account data and existing working-tree changes.
+- **Scope:** Trace the existing admin adjustment UI, API endpoint, persistence/audit path, and staging migration state. Fix the existing owner and deploy only if required by the confirmed cause. Verify the route safely without duplicating or inventing a player balance adjustment.
+- **Acceptance:** Identify whether the confirmed request was applied; identify the exact failure cause; repair and validate the deployed admin adjustment flow without unintended account/data changes.
+- **Start:** 2026-12-03 (Asia/Manila).
+- **Status:** IN_PROGRESS. First read project instructions and journal; next inspect current repo state, endpoint/UI implementation, and staging read-only audit/balance evidence before deciding whether a code or schema fix is needed.
+- **Pre-existing state recorded before diagnosis:** The repository has many unrelated pending changes across the canonical frontend/API, staging snapshot, migrations, generated `obj` output, and removed staging frontend copies. Preserve all of them; restrict implementation to the existing adjustment owner and only the necessary staging mirror/package inputs.
+
+### Admin adjustment failure reproduced and repaired in source — 2026-12-03
+- **Live evidence:** API logs show `NpgsqlRetryingExecutionStrategy` rejecting every manual transaction in `AdminUsersController` before execution. This affected adjustments and the other admin mutations using the same pattern. Read-only query confirmed user ID 3 still has 2,608 Bolts and no adjustment audit rows; the screenshot's +1,000 test change was not applied. Audit table exists, so this is not a pending migration issue.
+- **Implementation:** Added a shared existing-controller transaction helper that executes the entire unit through EF's configured execution strategy and clears tracked state before each retry. Routed admin role, vehicle grant/removal, account deletion, and balance/progression adjustments through it. Added adjustment retry verification using a fixed microsecond-aligned operation timestamp and matching audit row, so the execution strategy will not reapply a committed credit after an ambiguous commit retry.
+- **Files:** `RavApi/Controllers/AdminUsersController.cs` and its staging-package mirror; no schema change or player-data mutation performed yet.
+- **Next:** Build canonical/staging API, package and deploy staging API only, then complete the already-confirmed +1,000 Bolts request for user `1111` once in the browser and verify its balance/audit row.
+
+### Admin adjustment deployed and verified — 2026-12-03
+- **Cause:** `AdminUsersController` opened manual EF transactions while the configured Npgsql retry strategy was active. The strategy rejects transactions not wrapped as one retryable operation; this exception reached the UI as the generic request failure before the balance update.
+- **Fix:** Wrapped admin mutation transactions in `CreateExecutionStrategy().ExecuteAsync`; tracked entities are cleared for retries. Added same-operation audit detection to prevent double-credit after an ambiguous commit. Updated canonical and staging controller copies; no schema changes.
+- **Build/deploy:** Canonical and staging API builds passed with 0 warnings/errors. Staging API image `rav-api:staging-codex-20261203-admin-adjustments` is active and healthy. `/health/live` and `/health/ready` both returned HTTP 200. PostgreSQL and Caddy were left unchanged.
+- **Live verification:** In the authenticated admin page, the previously confirmed test credit for player `1111` was applied once: Bolts `2,608 → 3,608`, reason `тест`. UI displayed success and the adjustment journal entry. Read-only staging DB query independently returned player ID 3, username `1111`, Bolts `3608`, adjustment `1000`, before `2608`, after `3608`, reason `тест`.
+- **Browser note:** The live page flow succeeded in ChatGPT’s embedded browser. The separate Chrome extension control timed out, so this run does not claim a fresh standalone Chrome-extension check.
+- **Validation:** `git diff --check` passed for both controller copies. No tests were added. Existing unrelated working-tree changes were preserved.
+- **Status:** COMPLETE.
+
+
+## 2026-12-03 — Show login form for unauthenticated admin route — IN_PROGRESS
+- **User request:** When signed out and opening `/admin/users`, show a simple login form instead of a raw HTTP 401 page; after login, return to the admin page.
+- **Workflow:** Checked `G:\\AI\\Codex_Memory\\WORKFLOWS` and `HISTORY.md`; no dedicated admin-login routing workflow exists. Read task-journal recovery and existing-logic modification workflows.
+- **Scope:** Fix the existing `/admin/users` route/auth handling and any corresponding staging source/package path. Preserve earlier uncommitted website/API changes. Test the signed-out route and post-login return behavior; deploy the existing staging API if this route is served by it.
+- **Acceptance:** Direct navigation or logout to `/admin/users` displays a usable login form, with no 401 browser error; a valid login returns to `/admin/users`.
+- **Start:** 2026-12-03 05:21:38 +08:00 (Asia/Manila).
+- **Status:** IN_PROGRESS.
+
+
+### Staging 401 cause confirmed — 2026-12-03
+- Anonymous request to staging `/admin/users` returned HTTP 401 with `WWW-Authenticate: Bearer`.
+- Canonical and staging source already contained an anonymous redirect, but the VPS build context still had the older `.RequireAuthorization("admin")` route and the old admin HTML. The active deployment therefore had not received the login redirect.
+- Existing `AuthPage` safely accepts only `returnUrl=/admin/users` and returns there after login. Decision: make the anonymous check explicit before role authorization and send the admin Logout button to that same login URL; deploy only the staging API image, leaving database and Unity untouched.

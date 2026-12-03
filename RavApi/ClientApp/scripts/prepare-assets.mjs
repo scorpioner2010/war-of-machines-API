@@ -60,7 +60,7 @@ for (const source of allFiles) {
   } else if (base.toLowerCase() === 'logo') {
     filename = 'logo.webp'
     await sharp(source).resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 90, effort: 5 }).toFile(path.join(publicAssets, filename))
-    item = { asset: `/assets/${filename}`, title: 'RAV wordmark', category: 'Brand', caption: 'Studio-supplied RAV wordmark.' }
+    item = { asset: `/assets/${filename}`, title: 'RAV wordmark', category: 'Brand', caption: 'RAV project wordmark.' }
   } else {
     if (folder.toLowerCase() === 'game') {
       const stamp = base.match(/(\d{6})$/)?.[1] ?? 'unknown'

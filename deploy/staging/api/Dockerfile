@@ -1,3 +1,4 @@
+# The staging bundle packager materializes ClientApp here from canonical RavApi/ClientApp.
 FROM node:22-alpine AS website
 WORKDIR /client
 COPY ClientApp/package*.json ./

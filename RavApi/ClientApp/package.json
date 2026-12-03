@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run prepare:vehicle-images && vite",
+    "build": "npm run prepare:vehicle-images && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "prepare:assets": "node scripts/prepare-assets.mjs"
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "prepare:vehicle-images": "node scripts/prepare-vehicle-images.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.83.0",

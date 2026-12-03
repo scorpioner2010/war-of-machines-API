@@ -22,7 +22,7 @@ export default function HomePage() {
           <img className="hero-art" src="/assets/01-mixed-ia-nv-river-bridge-assault.webp" alt={t('Illustrative artwork of tracked and bipedal machines meeting at a river bridge')} />
           <div className="hero-shade" />
           <div className="hero-content">
-            <div className="hero-overline"><span className="signal-dot" /> {t('BOBCATTRACK PRESENTS')} <span className="hero-overline-line" /></div>
+            <div className="hero-overline"><span className="signal-dot" /> {t('INDEPENDENT GAME PROJECT')} <span className="hero-overline-line" /></div>
             <p className="hero-title-small">RAV // ROBOTIC ASSAULT VEHICLES</p>
             <h1>{t('STEEL DOESN’T')}<br /><em>{t('DECIDE.')}</em> {t('YOU DO.')}</h1>
             <p className="hero-copy">{t('Read the field. Work with your team. Lead a machine from your faction into the fight.')}</p>
@@ -72,7 +72,7 @@ export default function HomePage() {
           <Link className="rail-link" to="/tech-tree">{t('Open tech tree')} <ArrowRight size={14} /></Link>
         </Panel>
         <Panel title={t('DEVELOPMENT')} tag={t('STATUS')}>
-          <div className="development-note"><Timer size={16} /><div><strong>{t('No public schedule')}</strong><p>{t('Development directions remain unconfirmed until dates and status are supplied.')}</p></div></div>
+          <div className="development-note"><Timer size={16} /><div><strong>{t('Playable demo stage')}</strong><p>{t('RAV is independently developed by Taras Samaryn. The roadmap separates documented systems from unconfirmed ideas.')}</p></div></div>
           <Link className="rail-link" to="/roadmap">{t('Read roadmap notes')} <ArrowRight size={14} /></Link>
         </Panel>
         <div className="rail-note"><StatusBadge tone={error ? 'gold' : 'lime'}>{t(error ? 'API UNAVAILABLE' : loading ? 'CONNECTING TO API' : 'LIVE API DATA')}</StatusBadge><p>{t(error ? 'The live catalog could not be reached.' : 'Catalog and research data are loaded from the RAV API.')}</p></div>

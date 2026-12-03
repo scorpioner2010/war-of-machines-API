@@ -67,8 +67,8 @@ function SiteSidebar({ open, onClose }: { open: boolean; onClose: () => void }) 
         </NavLink>)}
       </nav>
       <div className="sidebar-bottom">
-        <div className="status-light"><span /> {t('LIVE RAV API')}</div>
-        <p>BOBCATTRACK<br /><small>RAV — Robotic Assault Vehicles</small></p>
+        <div className="status-light">{t('RAV PROJECT')}</div>
+        <p>{t('Independent developer')}<br /><small>RAV — Robotic Assault Vehicles</small></p>
       </div>
     </aside>
   </>
@@ -84,7 +84,7 @@ export default function SiteShell() {
       <SiteSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <main id="main-content" className="main-content"><Outlet /></main>
     </div>
-    <footer className="mobile-footer">RAV // BOBCATTRACK <span>{t('Live game catalog')}</span></footer>
+    <footer className="mobile-footer">RAV // {t('INDEPENDENT GAME PROJECT')} <span>{t('Current game catalog')}</span></footer>
   </div>
 }
 

@@ -236,17 +236,46 @@ builder.Services
                 }
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                bool active = await db.UserSessions.AnyAsync(session =>
-                    session.Id == sessionId
-                    && session.UserId == tokenUserId
-                    && session.RevokedAtUtc == null
-                    && session.ExpiresAtUtc > DateTimeOffset.UtcNow,
-                    context.HttpContext.RequestAborted);
-                if (!active)
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                var sessionState = await db.UserSessions
+                    .AsNoTracking()
+                    .Where(session => session.Id == sessionId && session.UserId == tokenUserId)
+                    .Join(
+                        db.Players.AsNoTracking(),
+                        session => session.UserId,
+                        player => player.Id,
+                        (session, player) => new
+                        {
+                            session.RevokedAtUtc,
+                            session.ExpiresAtUtc,
+                            player.IsAdmin
+                        })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                if (sessionState == null
+                    || sessionState.RevokedAtUtc != null
+                    || sessionState.ExpiresAtUtc <= now)
                 {
                     RecordAuthenticationDiagnostic(context.HttpContext, "server_session_inactive_or_expired");
                     context.Fail("Session is revoked or expired.");
+                    return;
                 }
+
+                ClaimsIdentity? identity = context.Principal?.Identity as ClaimsIdentity;
+                if (identity == null)
+                {
+                    RecordAuthenticationDiagnostic(context.HttpContext, "authenticated_identity_missing");
+                    context.Fail("Authenticated identity is missing.");
+                    return;
+                }
+
+                // Apply role changes immediately, even when a browser still holds an older JWT.
+                string roleClaimType = identity.RoleClaimType;
+                foreach (Claim roleClaim in identity.FindAll(roleClaimType).ToArray())
+                {
+                    identity.RemoveClaim(roleClaim);
+                }
+
+                identity.AddClaim(new Claim(roleClaimType, sessionState.IsAdmin ? "admin" : "user"));
             }
         };
         o.TokenValidationParameters = new TokenValidationParameters
@@ -343,8 +372,6 @@ app.Use(async (context, next) =>
 
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
-app.UseCors("client");
-app.UseRateLimiter();
 
 // The browser catalog route shares its path with the legacy JSON catalog API.
 // Serve the SPA document only for HTML navigation requests; JSON clients keep the API contract.
@@ -368,6 +395,12 @@ app.Use(async (context, next) =>
 // ---------- Static files (wwwroot) ----------
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// Rewrite browser document requests before endpoint routing so /vehicles can resolve
+// to the SPA document while JSON requests continue to select the API controller.
+app.UseRouting();
+app.UseCors("client");
+app.UseRateLimiter();
 
 // ---------- Swagger UI ----------
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
@@ -515,6 +548,26 @@ app.MapGet("/admin", async context =>
     context.Response.ContentType = "text/html; charset=utf-8";
     await context.Response.SendFileAsync(adminIndex);
 }).RequireAuthorization("admin");
+
+// This admin page is intentionally reachable only by its direct URL and is not linked from the public site.
+app.MapGet("/admin/users", async (HttpContext context, Microsoft.AspNetCore.Authorization.IAuthorizationService authorization) =>
+{
+    if (context.User.Identity?.IsAuthenticated != true)
+    {
+        return Results.Redirect("/login?returnUrl=%2Fadmin%2Fusers");
+    }
+
+    var access = await authorization.AuthorizeAsync(context.User, resource: null, policyName: "admin");
+    if (!access.Succeeded)
+    {
+        return Results.Forbid();
+    }
+
+    string pagePath = Path.Combine(AppContext.BaseDirectory, "AdminPages", "users.html");
+    return System.IO.File.Exists(pagePath)
+        ? Results.File(pagePath, "text/html; charset=utf-8")
+        : Results.NotFound("Admin user page is missing from the application package.");
+}).AllowAnonymous();
 
 // /admin/logs — logs page (HTML)
 app.MapGet("/admin/logs", async context =>

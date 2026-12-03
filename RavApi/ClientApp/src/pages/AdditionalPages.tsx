@@ -65,27 +65,27 @@ export function ContactPage() {
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState('')
   const { t } = useLanguage()
-  async function copyStudio() {
+  async function copyDeveloperName() {
     setCopyError('')
     setCopied(false)
     try {
       if (!navigator.clipboard?.writeText) {
         throw new Error('Clipboard is unavailable.')
       }
-      await navigator.clipboard.writeText('BobcatTrack')
+      await navigator.clipboard.writeText('Taras Samaryn')
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     } catch {
-      setCopyError(t('Unable to copy the studio name.'))
+      setCopyError(t('Unable to copy the developer name.'))
     }
   }
   return <div className="page-stack">
-    <PageHeading kicker={t('BOBCATTRACK / CONTACT CHANNELS')} title={t('Contact & Support')} description={t('Official contact details will appear here when they are provided by the studio.')} actions={<StatusBadge tone="gold">{t('CHANNELS NOT SUPPLIED')}</StatusBadge>} />
+    <PageHeading kicker={t('DEVELOPER / CONTACT CHANNELS')} title={t('Contact & Support')} description={t('Public contact details will appear here if provided by the developer.')} actions={<StatusBadge tone="gold">{t('CHANNELS NOT SUPPLIED')}</StatusBadge>} />
     <div className="contact-layout">
-      <Panel title={t('STUDIO')} tag={t('IDENTITY')}><div className="studio-mark">B<span>T</span></div><h2 className="studio-name">BobcatTrack</h2><p className="body-copy">{t('The studio name supplied for the RAV project. No verified public email or social channels are included in the current materials.')}</p><button type="button" className="copy-studio" onClick={() => void copyStudio()}><Copy size={14} /> {t(copied ? 'COPIED' : 'COPY STUDIO NAME')}</button>{copyError && <p className="form-message error-message" role="alert">{copyError}</p>}</Panel>
+      <Panel title={t('DEVELOPER')} tag={t('IDENTITY')}><div className="developer-mark">R<span>AV</span></div><h2 className="developer-name">Taras Samaryn</h2><p className="body-copy">{t('Independent developer of RAV. No public email or social channels have been supplied.')}</p><button type="button" className="copy-developer-label" onClick={() => void copyDeveloperName()}><Copy size={14} /> {t(copied ? 'COPIED' : 'COPY DEVELOPER NAME')}</button>{copyError && <p className="form-message error-message" role="alert">{copyError}</p>}</Panel>
       <Panel title={t('SUPPORT CHANNELS')} tag={t('PENDING')}><div className="contact-channel"><Mail size={17} /><span><strong>{t('Email')}</strong><small>{t('Not provided')}</small></span><StatusBadge>{t('UNAVAILABLE')}</StatusBadge></div><div className="contact-channel"><Flag size={17} /><span><strong>Steam / Discord / YouTube</strong><small>{t('Links not provided')}</small></span><StatusBadge>{t('UNAVAILABLE')}</StatusBadge></div><div className="contact-channel"><ShieldAlert size={17} /><span><strong>{t('Player support')}</strong><small>{t('No support address supplied')}</small></span><StatusBadge>{t('UNAVAILABLE')}</StatusBadge></div></Panel>
     </div>
-    <Notice title={t('Support and voluntary contributions')}>{t('No payment account, wallet address, or public contact has been supplied. No donation buttons, cryptocurrency addresses, QR codes, or payment links are active on this page.')}</Notice>
+    <Notice title={t('Support and voluntary contributions')}>{t('RAV is an independently developed multiplayer game by Taras Samaryn. The project has reached the playable demo stage. Support helps fund continued development and, if the budget allows, bring in specialists for specific tasks to help move the next milestones forward.')} {' '}{t('No payment account, wallet address, or public contact has been supplied. No donation buttons, cryptocurrency addresses, QR codes, or payment links are active on this page.')}</Notice>
     <div className="contact-back"><Link to="/">{t('← Return to RAV home')}</Link></div>
   </div>
 }
@@ -95,7 +95,7 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
   const title = t(kind === 'privacy' ? 'Privacy Notice' : 'Terms of Use')
   return <div className="page-stack">
     <PageHeading kicker={t('LEGAL / DRAFT STATUS')} title={title} description={t('Account and game-data policy information for the RAV website.')} actions={<StatusBadge tone="gold">{t('POLICY COPY PENDING')}</StatusBadge>} />
-    <div className="legal-placeholder panel"><div className="legal-stamp">{t('DRAFT')}<br />{t('PENDING')}</div><div><div className="eyebrow">{t('CONTENT NOT APPROVED')}</div><h2>{t(kind === 'privacy' ? 'Privacy text has not been supplied.' : 'Terms text have not been supplied.')}</h2><p>{t('The website sends account credentials to the RAV API for login or registration and reads the signed-in player profile, resources, research progress, and match statistics. The API stores the account and game data required to provide these features. This draft is not the studio-approved privacy notice or terms of use.')}</p><Link className="inline-action" to="/contact">{t('Open contact details')} <ArrowRight size={14} /></Link></div></div>
-    <Notice title={t('Policy approval required')}>{t('Account creation is connected to the RAV API. The studio must supply and approve the final privacy notice and terms before public launch.')}</Notice>
+    <div className="legal-placeholder panel"><div className="legal-stamp">{t('DRAFT')}<br />{t('PENDING')}</div><div><div className="eyebrow">{t('CONTENT NOT APPROVED')}</div><h2>{t(kind === 'privacy' ? 'Privacy text has not been supplied.' : 'Terms text have not been supplied.')}</h2><p>{t('The website sends account credentials to the RAV API for login or registration and reads the signed-in player profile, resources, research progress, and match statistics. The API stores the account and game data required to provide these features. This draft is not the developer-approved privacy notice or terms of use.')}</p><Link className="inline-action" to="/contact">{t('Open contact details')} <ArrowRight size={14} /></Link></div></div>
+    <Notice title={t('Policy approval required')}>{t('Account creation is connected to the RAV API. The developer must supply and approve the final privacy notice and terms before public launch.')}</Notice>
   </div>
 }

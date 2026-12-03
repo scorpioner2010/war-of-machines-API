@@ -50,8 +50,6 @@ D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\ia-ia-l2-guardian.webp
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\ia-ia-l2-scout.webp
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\icon.png
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-0MbpiJaD.js
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-C-7Zhfws.css
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\logo.webp
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\nv-nv-l1-starter.webp
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\nv-nv-l2-colossus.webp
@@ -62,8 +60,6 @@ D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\index.html
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\admin\index.html.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\admin\logs.html.gz
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-0MbpiJaD.js.gz
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-C-7Zhfws.css.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\favicon.svg.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\icons.svg.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\index.html.gz
@@ -194,11 +190,8 @@ D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\scopedcss\bundle\RavApi.styles.css
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\aworhdk1hc-{0}-z11p8y7tch-z11p8y7tch.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\unw5ywu94x-{0}-jz4npxptsw-jz4npxptsw.gz
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\4re7lxrlti-{0}-o9etq67og5-o9etq67og5.gz
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\mjqcnusooz-{0}-vbq9jf2f7x-vbq9jf2f7x.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\y3zs2qtw0n-{0}-180dmtdpho-180dmtdpho.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\l0p4kjyhk8-{0}-g3h7a9wx5y-g3h7a9wx5y.gz
-D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\owunjrjtk1-{0}-tixw0dx9vk-tixw0dx9vk.gz
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\staticwebassets.build.json
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\staticwebassets.build.json.cache
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\staticwebassets.development.json
@@ -210,3 +203,12 @@ D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\RavApi.pdb
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\RavApi.genruntimeconfig.cache
 D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\ref\RavApi.dll
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-BDOW_1Wc.js
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-DCg0S83a.css
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\locked-machine-silhouette.png
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-BDOW_1Wc.js.gz
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\wwwroot\assets\index-DCg0S83a.css.gz
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\bin\Debug\net10.0\AdminPages\users.html
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\8g170wopml-{0}-zptrnoar6p-zptrnoar6p.gz
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\f60tt51aq4-{0}-d19ctd4ntc-d19ctd4ntc.gz
+D:\Programing\ServerProjects\rav-api\deploy\staging\api\RavApi\obj\Debug\net10.0\compressed\owunjrjtk1-{0}-xjymkxff3u-xjymkxff3u.gz

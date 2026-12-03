@@ -11,6 +11,7 @@ Validation combines DataAnnotations/[ApiController] model validation with explic
 - `Controllers/UserVehiclesController.cs` - ownership, currency, last-vehicle, research, and free XP amount checks.
 - `Controllers/VehiclesController.cs` - research link self-link, missing vehicle, duplicate link, and delete checks.
 - `Controllers/PlayersController.cs` - current-player lookup and active vehicle ownership checks.
+- `Controllers/AdminUsersController.cs` - admin-only user search/page bounds, supported adjustment resources, signed delta and reason bounds, non-negative/Int32 balance limits, visible-only vehicle grants, last-vehicle/active-match protections, exact account-deletion confirmation, and self/last-admin protections.
 - `Controllers/UnityServerStatusController.cs` - server id, address, port, capacity, heartbeat and status validation.
 - `Controllers/ConnectionTicketsController.cs` - ticket length, session state, expiry, replay and transaction/concurrency validation.
 - `Models/*.cs` - DataAnnotations for some required and range-constrained properties.

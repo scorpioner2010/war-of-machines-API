@@ -1,6 +1,6 @@
 # RAV staging deployment bundle
 
-This directory is the source for an isolated RAV staging bundle. It contains the Compose stack, API source snapshot, Ubuntu 24.04 bootstrap, generated-at-provisioning secret workflow, systemd units, Unity release package, smoke checks, rollback scripts and runbooks.
+This directory is the source for an isolated RAV staging bundle. It contains the Compose stack, API source snapshot, Ubuntu 24.04 bootstrap, generated-at-provisioning secret workflow, systemd units, Unity release package, smoke checks, rollback scripts and runbooks. The frontend has one maintained source at `RavApi/ClientApp`; `package-staging-bundle.ps1` copies it into the generated bundle's `api/ClientApp` directory and verifies the copy before creating the archive.
 
 ## Safety and current state
 
@@ -19,7 +19,7 @@ Run PowerShell from this directory:
 ./package-staging-bundle.ps1
 ```
 
-The packager checks the source Unity build against the staged Unity copy, creates the release tar expected by `deploy-unity-release.sh`, extracts and hashes it, builds a self-contained top-level `rav-staging/` archive, verifies its internal SHA-256 manifest, and writes an adjacent archive checksum. It refuses an output collision and leaves prior artifacts untouched.
+The packager checks the source Unity build against the staged Unity copy, creates the release tar expected by `deploy-unity-release.sh`, copies the canonical frontend source into the self-contained API build context, verifies the copied frontend file hashes, builds a self-contained top-level `rav-staging/` archive, verifies its internal SHA-256 manifest, and writes an adjacent archive checksum. It refuses an output collision and leaves prior artifacts untouched.
 
 The archive is created under `artifacts/`. Its environment file is a template with `.invalid` host and IP placeholders; fill real staging values only on the verified VPS. No database, server credential, private key, certificate private key, or production secret is included.
 

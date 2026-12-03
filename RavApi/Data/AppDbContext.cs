@@ -18,6 +18,8 @@ namespace RavApi.Data
         public DbSet<ConnectionTicket> ConnectionTickets => Set<ConnectionTicket>();
         public DbSet<Faction> Factions => Set<Faction>();
         public DbSet<Map> Maps => Set<Map>();
+        public DbSet<AdminPlayerAdjustment> AdminPlayerAdjustments => Set<AdminPlayerAdjustment>();
+        public DbSet<AdminUserActionAudit> AdminUserActionAudits => Set<AdminUserActionAudit>();
 
         public DbSet<VehicleResearchRequirement> VehicleResearchRequirements => Set<VehicleResearchRequirement>();
 
@@ -151,6 +153,51 @@ namespace RavApi.Data
 
             modelBuilder.Entity<UserSession>()
                 .HasIndex(session => new { session.UserId, session.RevokedAtUtc });
+
+            modelBuilder.Entity<AdminPlayerAdjustment>()
+                .HasIndex(adjustment => new { adjustment.PlayerUserId, adjustment.CreatedAtUtc });
+            modelBuilder.Entity<AdminPlayerAdjustment>()
+                .Property(adjustment => adjustment.AdminUsername)
+                .HasMaxLength(32)
+                .IsRequired();
+            modelBuilder.Entity<AdminPlayerAdjustment>()
+                .Property(adjustment => adjustment.Resource)
+                .HasMaxLength(32)
+                .IsRequired();
+            modelBuilder.Entity<AdminPlayerAdjustment>()
+                .Property(adjustment => adjustment.VehicleNameSnapshot)
+                .HasMaxLength(80);
+            modelBuilder.Entity<AdminPlayerAdjustment>()
+                .Property(adjustment => adjustment.Reason)
+                .HasMaxLength(240)
+                .IsRequired();
+
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .HasIndex(action => new { action.TargetUserId, action.CreatedAtUtc });
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .HasIndex(action => action.CreatedAtUtc);
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.AdminUsername)
+                .HasMaxLength(32)
+                .IsRequired();
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.TargetUsername)
+                .HasMaxLength(32)
+                .IsRequired();
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.Action)
+                .HasMaxLength(32)
+                .IsRequired();
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.VehicleCode)
+                .HasMaxLength(64);
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.VehicleName)
+                .HasMaxLength(80);
+            modelBuilder.Entity<AdminUserActionAudit>()
+                .Property(action => action.Reason)
+                .HasMaxLength(240)
+                .IsRequired();
 
             modelBuilder.Entity<ConnectionTicket>()
                 .HasIndex(ticket => ticket.TokenHash)

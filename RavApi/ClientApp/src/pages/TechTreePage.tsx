@@ -195,8 +195,5 @@ function ResearchNodeCard({ node, rows, t }: { node: ResearchNode; rows: number;
 }
 
 function RobotSilhouette() {
-  return <svg className="robot-silhouette" viewBox="0 0 96 96" role="img" aria-label="">
-    <path d="M35 14h26l5 10v10H30V24l5-10Zm-3 25h32l8 11-4 17H55l-2 15H43l-2-15H28l-4-17 8-11Zm-4 4-12 8-3 19h11l5-13m41-14 12 8 3 19H74l-5-13M40 27h5m6 0h5M43 49h10" />
-    <path d="M37 67 27 84h12l6-7m14-10 10 17H57l-6-7" />
-  </svg>
+  return <img className="robot-silhouette" src="/assets/locked-machine-silhouette.png" alt="" />
 }

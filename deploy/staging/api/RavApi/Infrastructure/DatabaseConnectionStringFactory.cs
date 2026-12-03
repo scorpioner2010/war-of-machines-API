@@ -1,4 +1,5 @@
 using Npgsql;
+using System.IO;
 
 namespace RavApi.Infrastructure
 {
@@ -35,6 +36,7 @@ namespace RavApi.Infrastructure
             {
                 var keywordBuilder = new NpgsqlConnectionStringBuilder(rawValue);
                 ApplyTlsOverrides(keywordBuilder, configuration);
+                ApplySshTunnelOverrides(keywordBuilder, configuration);
                 return keywordBuilder.ConnectionString;
             }
 
@@ -99,7 +101,43 @@ namespace RavApi.Infrastructure
             }
 
             ApplyTlsOverrides(builder, configuration);
+            ApplySshTunnelOverrides(builder, configuration);
             return builder.ConnectionString;
+        }
+
+        private static void ApplySshTunnelOverrides(NpgsqlConnectionStringBuilder builder, IConfiguration configuration)
+        {
+            var tunnelPortValue = configuration["RAV_DATABASE_TUNNEL_LOCAL_PORT"];
+            if (string.IsNullOrWhiteSpace(tunnelPortValue))
+            {
+                return;
+            }
+
+            if (!string.Equals(builder.Host, "postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The Local API SSH tunnel accepts only the rav_staging PostgreSQL service host.");
+            }
+
+            if (!int.TryParse(tunnelPortValue, out var tunnelPort) || tunnelPort < 1024 || tunnelPort > 65535)
+            {
+                throw new InvalidOperationException("The Local API SSH tunnel port is invalid.");
+            }
+
+            var rootCertificate = configuration["RAV_DATABASE_ROOT_CERTIFICATE"];
+            if (string.IsNullOrWhiteSpace(rootCertificate) || !File.Exists(rootCertificate))
+            {
+                throw new InvalidOperationException("The verified PostgreSQL staging CA certificate is missing.");
+            }
+
+            if (!string.Equals(configuration["RAV_DATABASE_TLS_SERVER_NAME"], "postgres", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The Local API SSH tunnel has an invalid PostgreSQL TLS server name.");
+            }
+
+            builder.Host = "127.0.0.1";
+            builder.Port = tunnelPort;
+            builder.SslMode = SslMode.VerifyFull;
+            builder.RootCertificate = Path.GetFullPath(rootCertificate);
         }
 
         private static void ApplyTlsOverrides(NpgsqlConnectionStringBuilder builder, IConfiguration configuration)
